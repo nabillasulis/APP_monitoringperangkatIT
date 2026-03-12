@@ -1,0 +1,2038 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>IT Monitoring - BRI Region 8</title>
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/@phosphor-icons/web"></script>
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+    body { font-family: 'Inter', sans-serif; overflow-x: hidden; background:#f8fafd; }
+    :root { --bri-blue:#0857C3; }
+
+    .landing-wrapper { background: linear-gradient(180deg, #0857C3 0%, #307FE2 50%, #71C5E8 100%); position: relative; overflow: hidden; }
+    .network-overlay { position:absolute; inset:0; background-image:url('https://img.freepik.com/free-vector/gradient-network-connection-background_23-2148879892.jpg'); background-size:cover; background-position:center; mix-blend-mode:soft-light; opacity:.3; z-index:1; pointer-events:none; }
+    .nodes-particles { position:absolute; inset:0; background-image: radial-gradient(circle, rgba(255,255,255,0.2) 1px, transparent 1px); background-size:50px 50px; opacity:.5; z-index:2; pointer-events:none; animation: moveNodes 60s linear infinite; }
+    @keyframes moveNodes { from { background-position:0 0 } to { background-position:50px 50px } }
+
+    .sidebar-active { background:#fff !important; color:var(--bri-blue) !important; font-weight:800; box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1); }
+    .sidebar-active i { color:var(--bri-blue) !important; }
+
+    .loader-overlay { position:fixed; inset:0; background:rgba(255,255,255,0.9); z-index:9999; display:none; justify-content:center; align-items:center; flex-direction:column; }
+    .spinner { border:4px solid #f3f3f3; border-top:4px solid #0857C3; border-radius:50%; width:40px; height:40px; animation:spin 1s linear infinite; }
+    @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+    .view-transition { animation: fadeIn 0.4s ease-out forwards; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+    .bg-login-building{ background-image:url("https://lh3.googleusercontent.com/d/1qqs9VMlpst2f1dM8Kb8kpyCdjeac8JAJ"); background-size:cover; background-position:center; position:relative; }
+    .custom-scrollbar::-webkit-scrollbar { width: 5px; height: 5px; }
+    .custom-scrollbar::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+
+    .bg-brand-blue { background-color: var(--bri-blue); }
+    .profile-card-header { background: linear-gradient(135deg, #0857C3 0%, #1DA1F2 55%, #71C5E8 100%); }
+  </style>
+</head>
+
+<body class="text-slate-900">
+  <div id="loadingOverlay" class="loader-overlay flex">
+    <div class="spinner mb-3"></div>
+    <p class="text-blue-700 font-bold" id="loadingText">Menyiapkan Aplikasi...</p>
+  </div>
+
+  <section id="landingView" class="min-h-screen flex flex-col landing-wrapper text-white relative">
+    <div class="network-overlay"></div>
+    <div class="nodes-particles"></div>
+
+    <nav class="relative z-10 px-8 py-8 flex justify-between items-center view-transition">
+      <div class="flex items-center gap-4">
+        <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/2/2e/BRI_2020.svg/2560px-BRI_2020.svg.png" class="h-9 brightness-0 invert" alt="Logo BRI">
+        <div class="h-8 w-[1px] bg-white/30"></div>
+        <div class="flex flex-col">
+          <span class="font-extrabold text-base leading-none tracking-tight text-white uppercase text-blue-50">Region 8</span>
+          <span class="text-[10px] font-medium tracking-widest opacity-80 mt-1 uppercase text-blue-50">Jakarta 3</span>
+        </div>
+      </div>
+    </nav>
+
+    <div class="relative z-10 flex-1 flex flex-col items-center justify-center text-center px-6 -mt-20">
+      <h1 class="text-5xl md:text-7xl font-extrabold mb-4 tracking-tight drop-shadow-lg uppercase">Monitoring Perangkat</h1>
+      <h2 class="text-xl md:text-2xl font-medium mb-12 opacity-95">Information Technology Department</h2>
+
+      <button onclick="showLogin()" class="bg-[#0857C3] hover:bg-[#064591] text-white font-bold py-4 px-14 rounded-full shadow-2xl transition transform hover:-translate-y-1 active:scale-95 border border-white/20">
+        <span class="flex items-center gap-3 text-lg uppercase tracking-wider">
+          Masuk Sekarang <i class="ph-bold ph-arrow-right"></i>
+        </span>
+      </button>
+    </div>
+  </section>
+
+  <section id="loginView" class="hidden min-h-screen flex bg-white relative overflow-hidden">
+    <div class="hidden lg:flex lg:w-1/2 bg-login-building relative">
+      <div class="absolute inset-0 bg-blue-900/30 mix-blend-multiply"></div>
+      <div class="absolute top-10 left-10 z-20 flex items-center gap-4 text-white drop-shadow-lg">
+        <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/2/2e/BRI_2020.svg/2560px-BRI_2020.svg.png" class="h-7 md:h-9 brightness-0 invert" alt="Logo BRI" />
+        <div class="h-8 w-[1.5px] bg-white/50"></div>
+        <div class="flex flex-col text-white text-left">
+          <span class="font-extrabold text-lg uppercase tracking-tight">REGION 8</span>
+          <span class="text-xs font-bold opacity-80 uppercase tracking-widest">Jakarta 3</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="w-full lg:w-1/2 flex items-center justify-center p-8 lg:p-16 relative">
+      <button onclick="showLanding()" class="absolute top-8 left-8 text-slate-400 hover:text-[#0857C3] font-bold text-sm transition flex items-center gap-2 group">
+        <i class="ph-bold ph-arrow-left group-hover:-translate-x-1 transition-transform"></i> Kembali
+      </button>
+
+      <div class="max-w-md w-full view-transition text-center lg:text-left">
+        <div class="mb-10">
+          <h2 class="text-4xl font-extrabold text-[#0857C3] tracking-tight">Selamat Datang</h2>
+          <p class="text-slate-500 mt-2 text-sm">
+            Masuk ke sistem monitoring aset IT Region 8 untuk melanjutkan.
+            <br/>
+            <span class="font-semibold">User login:</span> gunakan <span class="font-bold">Kode Branch Office</span>.
+          </p>
+        </div>
+
+        <form id="loginForm" onsubmit="handleLogin(event)" class="space-y-6">
+          <div class="text-left">
+            <label class="block text-slate-600 text-xs font-bold uppercase tracking-widest mb-2">Username</label>
+            <input type="text" id="username" class="w-full px-5 py-4 bg-slate-50 border border-slate-200 rounded-2xl focus:border-blue-600 outline-none transition text-sm font-medium" placeholder="admin / kode branch office" required>
+          </div>
+
+          <div class="text-left">
+            <label class="block text-slate-600 text-xs font-bold uppercase tracking-widest mb-2">Password</label>
+            <div class="relative">
+              <input type="password" id="password" class="w-full px-5 py-4 bg-slate-50 border border-slate-200 rounded-2xl focus:border-blue-600 outline-none transition text-sm font-medium" placeholder="••••••" required>
+              <button type="button" onclick="togglePassword()" class="absolute right-5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-[#0857C3] focus:outline-none transition-colors">
+                <i id="passwordIcon" class="ph ph-eye text-xl"></i>
+              </button>
+            </div>
+          </div>
+
+          <button type="submit" id="btnLogin" class="w-full bg-[#0857C3] hover:bg-[#064591] text-white font-bold py-4 rounded-2xl shadow-xl shadow-blue-100 transition active:scale-95 text-base uppercase tracking-widest mt-2">
+            Masuk Sekarang
+          </button>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <div id="appView" class="hidden h-screen bg-[#f8fafd] flex overflow-hidden">
+    <aside class="w-72 bg-[#0857C3] text-white flex flex-col shrink-0 transition-all duration-300 shadow-2xl z-10">
+      <div class="px-6 py-5 min-h-[20px] flex items-center gap-3 border-b border-white/10">
+        <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/2/2e/BRI_2020.svg/2560px-BRI_2020.svg.png" class="h-7 shrink-0 brightness-0 invert block" alt="BRI" />
+        <div class="h-8 w-px bg-white/40"></div>
+        <div class="flex flex-col justify-center leading-tight">
+          <span class="font-extrabold text-[12px] uppercase tracking-wide">REGION 8</span>
+          <span class="text-[10px] font-semibold uppercase tracking-widest text-blue-100/90">JAKARTA 3</span>
+        </div>
+      </div>
+
+      <nav class="flex-1 px-4 py-8 space-y-2 overflow-y-auto custom-scrollbar">
+        <button onclick="switchMenu('dashboard')" id="nav-dashboard" class="sidebar-active w-full flex items-center gap-4 px-6 py-4 rounded-xl text-sm transition-all active:scale-[0.98]">
+          <i class="ph-bold ph-squares-four text-xl"></i> Dashboard
+        </button>
+        <button onclick="switchMenu('perangkat')" id="nav-perangkat" class="w-full flex items-center gap-4 px-6 py-4 rounded-xl text-sm text-white/60 hover:text-white hover:bg-white/10 transition-all active:scale-[0.98]">
+          <i class="ph-bold ph-monitor text-xl"></i> Perangkat
+        </button>
+        <button onclick="switchMenu('upload')" id="nav-upload" class="hidden w-full flex items-center gap-4 px-6 py-4 rounded-xl text-sm text-white/60 hover:text-white hover:bg-white/10 transition-all active:scale-[0.98]">
+          <i class="ph-bold ph-upload-simple text-xl"></i> Upload Data Aset
+        </button>
+        <button onclick="switchMenu('profile')" id="nav-profile" class="hidden w-full flex items-center gap-4 px-6 py-4 rounded-xl text-sm text-white/60 hover:text-white hover:bg-white/10 transition-all active:scale-[0.98]">
+          <i class="ph-bold ph-user-circle text-xl"></i> Profile Saya
+        </button>
+      </nav>
+
+      <div class="p-6 border-t border-white/10 bg-black/5">
+        <div id="displayUserRole" class="text-[9px] font-black text-blue-200 uppercase mb-1 tracking-widest italic">ROLE: -</div>
+        <div id="displayUserName" class="px-2 font-bold text-white text-sm mb-4 truncate italic">User</div>
+        <div id="displayUserBranch" class="px-2 text-[11px] text-blue-200 font-bold uppercase tracking-wider mb-4">-</div>
+        <button onclick="handleLogout()" class="w-full flex items-center justify-center gap-3 bg-[#89d4f2] text-[#0052cc] font-bold py-3 rounded-xl text-sm hover:brightness-105 transition-all shadow-md active:scale-95">
+          <i class="ph-bold ph-sign-out"></i> Keluar
+        </button>
+      </div>
+    </aside>
+
+    <main class="flex-1 flex flex-col h-screen overflow-hidden">
+      <header class="bg-transparent pt-8 px-8 flex flex-col shrink-0">
+        <h1 id="pageTitle" class="text-2xl font-bold text-[#0857C3]">Dashboard</h1>
+        <p id="pageSubtitle" class="text-sm text-gray-500 mt-1">Monitoring Perangkat IT</p>
+      </header>
+
+      <div class="flex-1 overflow-y-auto px-8 py-6 relative">
+        <div id="content-dashboard" class="space-y-6 view-transition">
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div class="bg-[#1DA1F2] rounded-xl p-8 text-white shadow-md flex items-center justify-between relative overflow-hidden group min-h-[140px]">
+              <div class="relative z-10">
+                <p class="text-white font-extrabold text-[11px] uppercase tracking-widest mb-2">TOTAL PERANGKAT</p>
+                <h3 class="text-5xl font-black tracking-tight" id="dashTotalPerangkat">0</h3>
+              </div>
+              <i class="ph ph-desktop absolute right-6 text-[80px] opacity-20"></i>
+            </div>
+            <div class="bg-[#0857C3] rounded-xl p-8 text-white shadow-md flex items-center justify-between relative overflow-hidden group min-h-[140px]">
+              <div class="relative z-10">
+                <p class="text-white font-extrabold text-[11px] uppercase tracking-widest mb-2">TOTAL BRANCH OFFICE</p>
+                <h3 class="text-5xl font-black tracking-tight" id="dashTotalBranch">0</h3>
+              </div>
+              <i class="ph ph-buildings absolute right-6 text-[80px] opacity-20"></i>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div class="bg-white p-8 rounded-xl border border-gray-100 shadow-sm h-[400px] flex flex-col">
+              <h4 class="text-[11px] font-extrabold text-gray-400 uppercase tracking-widest mb-6">DISTRIBUSI KONDISI</h4>
+              <div class="flex-1 min-h-0 relative flex justify-center">
+                <canvas id="chartKondisi"></canvas>
+              </div>
+            </div>
+            <div class="bg-white p-8 rounded-xl border border-gray-100 shadow-sm h-[400px] flex flex-col">
+              <h4 class="text-[11px] font-extrabold text-gray-400 uppercase tracking-widest mb-6">POPULASI JENIS ASET</h4>
+              <div class="flex-1 min-h-0 relative">
+                <canvas id="chartJenis"></canvas>
+              </div>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden mt-6">
+            <div class="p-6 border-b border-gray-100 bg-white">
+              <h4 class="text-[12px] font-extrabold text-gray-600 uppercase tracking-widest">DATA UNIT KERJA PER BRANCH OFFICE</h4>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-sm text-left whitespace-nowrap">
+                <thead class="text-[10px] font-extrabold text-gray-400 uppercase tracking-widest bg-gray-50/50 border-b border-gray-100">
+                  <tr>
+                    <th class="px-8 py-4 text-center w-16">NO</th>
+                    <th class="px-8 py-4">BRANCH OFFICE</th>
+                    <th class="px-8 py-4 text-center">JUMLAH UNIT KERJA</th>
+                  </tr>
+                </thead>
+                <tbody id="dashboardBranchTable" class="divide-y divide-gray-100"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div id="content-perangkat" class="hidden space-y-4 view-transition">
+          <div class="bg-white p-5 rounded-xl border border-gray-100 shadow-sm mb-4">
+            <div class="flex flex-col lg:flex-row gap-5 lg:items-end items-stretch justify-between">
+              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-2 gap-4 w-full">
+                <div>
+                  <label class="text-[13px] text-gray-500 font-semibold mb-2 block">Branch Office</label>
+                  <div class="relative">
+                    <i class="ph ph-buildings absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 text-lg"></i>
+                    <select id="filterBranchOfficeTop" onchange="filterTable()" class="w-full h-11 pl-10 pr-4 bg-gray-50 border border-gray-200 hover:border-gray-300 rounded-lg text-sm text-gray-700 focus:bg-white focus:ring-2 focus:ring-blue-100 focus:border-blue-500 outline-none transition-all shadow-sm">
+                      <option value="">Semua Branch Office</option>
+                    </select>
+                  </div>
+                </div>
+                <div>
+                  <label class="text-[13px] text-gray-500 font-semibold mb-2 block">Kategori Unit Kerja</label>
+                  <div class="relative">
+                    <i class="ph ph-tag absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 text-lg"></i>
+                    <select id="filterKategoriUker" onchange="filterTable()" class="w-full h-11 pl-10 pr-4 bg-gray-50 border border-gray-200 hover:border-gray-300 rounded-lg text-sm text-gray-700 focus:bg-white focus:ring-2 focus:ring-blue-100 focus:border-blue-500 outline-none transition-all shadow-sm">
+                      <option value="">Semua Kategori</option>
+                      <option value="BRI UNIT">BRI UNIT</option>
+                      <option value="KC">KC</option>
+                      <option value="KCP">KCP</option>
+                      <option value="KK">KK</option>
+                    </select>
+                  </div>
+                </div>
+              </div>
+
+              <div class="w-full lg:w-auto flex lg:justify-end justify-stretch gap-3 shrink-0" id="btnAdminActions">
+                <button id="btnExport" onclick="exportCSV()" class="h-11 flex-1 lg:flex-none bg-emerald-600 hover:bg-emerald-700 text-white px-5 rounded-lg text-sm font-semibold transition flex items-center justify-center shadow">
+                  <i class="ph ph-download-simple font-bold mr-2 text-lg"></i> Ekspor CSV
+                </button>
+                <button id="btnExportXLSX" onclick="exportXLSX()" class="h-11 flex-1 lg:flex-none bg-[#0f766e] hover:bg-[#115e59] text-white px-5 rounded-lg text-sm font-semibold transition flex items-center justify-center shadow">
+                  <i class="ph ph-file-arrow-down font-bold mr-2 text-lg"></i> Ekspor XLSX
+                </button>
+                <button id="btnTambah" onclick="bukaModalForm()" class="h-11 flex-1 lg:flex-none bg-brand-blue hover:bg-blue-700 text-white px-5 rounded-lg text-sm font-semibold transition flex items-center justify-center shadow">
+                  <i class="ph ph-plus font-bold mr-2 text-lg"></i> Tambah Data
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden">
+            <div class="overflow-x-auto table-container custom-scrollbar">
+              <table class="w-full text-sm text-left whitespace-nowrap">
+                <thead class="bg-white border-b border-gray-200">
+                  <tr>
+                    <th class="px-6 py-4 text-[11px] text-gray-500 uppercase tracking-wider font-bold">No</th>
+                    <th class="px-6 py-4 text-[11px] text-gray-500 uppercase tracking-wider font-bold">Main Branch</th>
+                    <th class="px-6 py-4 text-[11px] text-gray-500 uppercase tracking-wider font-bold">Branch Office</th>
+                    <th class="px-6 py-4 text-[11px] text-gray-500 uppercase tracking-wider font-bold">Kode Branch</th>
+                    <th class="px-6 py-4 text-[11px] text-gray-500 uppercase tracking-wider font-bold">Unit Kerja</th>
+                    <th class="px-6 py-4 text-[11px] text-gray-500 uppercase tracking-wider font-bold">Nama Perangkat</th>
+                    <th class="px-6 py-4 text-[11px] text-gray-500 uppercase tracking-wider font-bold">Serial Number</th>
+                    <th class="px-6 py-4 text-[11px] text-gray-500 uppercase tracking-wider font-bold">Merk</th>
+                    <th class="px-6 py-4 text-[11px] text-gray-500 uppercase tracking-wider font-bold">Model</th>
+                    <th class="px-6 py-4 text-[11px] text-gray-500 uppercase tracking-wider font-bold">Processor</th>
+                    <th class="px-6 py-4 text-[11px] text-gray-500 uppercase tracking-wider font-bold">RAM</th>
+                    <th class="px-6 py-4 text-[11px] text-gray-500 uppercase tracking-wider font-bold">Operating System</th>
+                    <th class="px-6 py-4 text-[11px] text-gray-500 uppercase tracking-wider font-bold">Tahun Penerimaan</th>
+                    <th class="px-6 py-4 text-[11px] text-gray-500 uppercase tracking-wider font-bold">Kondisi</th>
+                    <th class="px-6 py-4 text-[11px] text-gray-500 uppercase tracking-wider font-bold">Status</th>
+                    <th id="thAksi" class="px-6 py-4 text-[11px] text-gray-500 uppercase tracking-wider font-bold text-center sticky right-0 bg-white shadow-[-4px_0_10px_rgba(0,0,0,0.02)] border-l border-gray-100">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody id="tableBody" class="divide-y divide-gray-100"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div id="content-upload" class="hidden view-transition">
+          <div class="max-w-5xl mx-auto space-y-6">
+            <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
+              <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+                <div>
+                  <h3 class="text-lg font-extrabold text-[#0857C3] uppercase tracking-wide">Upload Data Asset</h3>
+                  <p class="text-sm text-gray-500 mt-1">Upload <b>Excel (.xlsx)</b> atau <b>CSV</b>.</p>
+                </div>
+                <div class="flex gap-3">
+                  <label class="h-11 px-5 rounded-lg bg-[#0857C3] hover:bg-[#064591] text-white font-bold text-sm transition flex items-center gap-2 cursor-pointer">
+                    <i class="ph-bold ph-upload-simple text-lg"></i> Pilih File
+                    <input id="uploadFileInput" type="file" accept=".xlsx,.xls,.csv" class="hidden" onchange="handleUploadFile(event)" />
+                  </label>
+                </div>
+              </div>
+            </div>
+
+            <div class="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+              <div class="p-6 border-b border-gray-100 flex items-center justify-between">
+                <div>
+                  <h4 class="text-[12px] font-extrabold text-gray-600 uppercase tracking-widest">Preview Upload</h4>
+                  <p class="text-xs text-gray-400 mt-1">Menampilkan maksimal 10 baris pertama.</p>
+                </div>
+                <div class="flex items-center gap-2">
+                  <span id="uploadCountBadge" class="hidden px-3 py-1 rounded-full text-[11px] font-black bg-blue-50 text-[#0857C3] uppercase tracking-wider">0 Baris</span>
+                  <button id="btnCommitUpload" onclick="commitUploadData()" class="hidden h-10 px-4 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm transition flex items-center gap-2" type="button">
+                    <i class="ph-bold ph-check-circle text-lg"></i> Simpan ke Data Perangkat
+                  </button>
+                </div>
+              </div>
+              <div class="overflow-x-auto custom-scrollbar">
+                <table class="w-full text-sm text-left whitespace-nowrap">
+                  <thead class="text-[10px] font-extrabold text-gray-400 uppercase tracking-widest bg-gray-50/50 border-b border-gray-100">
+                    <tr id="uploadPreviewHead"></tr>
+                  </thead>
+                  <tbody id="uploadPreviewBody" class="divide-y divide-gray-100"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div id="content-profile" class="hidden view-transition">
+          <div class="max-w-4xl mx-auto space-y-6">
+            <div class="profile-card-header rounded-[32px] p-10 text-white relative overflow-hidden shadow-xl">
+              <div class="relative z-10 flex flex-col md:flex-row items-center gap-8">
+                <div class="w-32 h-32 bg-white/20 backdrop-blur-md rounded-full border-4 border-white/30 flex items-center justify-center">
+                  <i class="ph-fill ph-user-circle text-8xl"></i>
+                </div>
+                <div class="text-center md:text-left">
+                  <h2 class="text-4xl font-black uppercase tracking-tight" id="p_nama">ADMINISTRATOR</h2>
+                  <p class="text-blue-100 font-medium text-lg mt-1" id="p_role">IT Regional Specialist</p>
+                </div>
+              </div>
+              <i class="ph ph-shield-check absolute -right-10 -bottom-10 text-[200px] opacity-10 rotate-12"></i>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div class="bg-white rounded-[32px] p-8 shadow-sm border border-slate-100">
+                <h4 class="text-xs font-black text-slate-400 uppercase tracking-[0.2em] mb-6 flex items-center gap-2">
+                  <i class="ph ph-identification-card text-lg text-blue-600"></i> Informasi Akun
+                </h4>
+                <div class="space-y-6">
+                  <div class="flex justify-between items-center py-1 border-b border-slate-50">
+                    <span class="text-xs text-slate-500 font-medium">Username</span>
+                    <span class="text-sm font-bold text-slate-800" id="p_user">-</span>
+                  </div>
+                  <div class="flex justify-between items-center py-1 border-b border-slate-50">
+                    <span class="text-xs text-slate-500 font-medium">Terakhir Login</span>
+                    <span class="text-sm font-bold text-slate-800" id="p_last_login">-</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="bg-white rounded-[32px] p-8 shadow-sm border border-slate-100">
+                <h4 class="text-xs font-black text-slate-400 uppercase tracking-[0.2em] mb-6 flex items-center gap-2">
+                  <i class="ph ph-map-pin-line text-lg text-blue-600"></i> Penempatan Unit
+                </h4>
+                <div class="space-y-6">
+                  <div class="flex justify-between items-center py-1 border-b border-slate-50">
+                    <span class="text-xs text-slate-500 font-medium">Regional Office</span>
+                    <span class="text-sm font-bold text-slate-800 uppercase">Region 8</span>
+                  </div>
+                  <div class="flex justify-between items-center py-1 border-b border-slate-50">
+                    <span class="text-xs text-slate-500 font-medium">Wilayah Kerja</span>
+                    <span class="text-sm font-bold text-slate-800 uppercase">Jakarta 3</span>
+                  </div>
+                  <div class="flex justify-between items-center py-1 border-b border-slate-50">
+                    <span class="text-xs text-slate-500 font-medium">Branch Office</span>
+                    <span class="text-sm font-bold text-slate-800 uppercase" id="p_branch">-</span>
+                  </div>
+                  <div class="flex justify-between items-center py-1 border-b border-slate-50">
+                    <span class="text-xs text-slate-500 font-medium">Kode Branch</span>
+                    <span class="text-sm font-bold text-slate-800 uppercase" id="p_kode_branch">-</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <footer class="text-center mt-10 mb-4">
+          <small class="text-gray-400 font-medium">Generated by <span class="text-gray-500 font-semibold">IT Region 8 Jakarta 3</span></small>
+        </footer>
+      </div>
+    </main>
+  </div>
+
+  <div id="modalForm" class="fixed inset-0 bg-gray-900/60 backdrop-blur-sm z-[100] hidden flex items-center justify-center">
+    <div class="bg-white rounded-xl shadow-2xl w-full max-w-2xl max-h-[90vh] flex flex-col transform transition-all scale-95 opacity-0" id="modalContent">
+      <div class="px-6 py-4 border-b border-gray-100 flex justify-between items-center bg-white rounded-t-xl">
+        <h3 class="text-lg font-bold text-[#0857C3]" id="modalTitle">Tambah Perangkat</h3>
+        <button type="button" onclick="tutupModalForm()" class="text-gray-400 hover:text-red-500 hover:bg-red-50 p-1.5 rounded-lg transition">
+          <i class="ph ph-x text-xl font-bold"></i>
+        </button>
+      </div>
+
+      <div class="p-6 overflow-y-auto custom-scrollbar flex-1 bg-gray-50/50">
+        <form id="formPerangkat" onsubmit="handleFormSubmit(event)">
+          <input type="hidden" id="formId">
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div class="col-span-1 md:col-span-2">
+              <h4 class="font-bold text-[#0857C3] text-sm border-b border-gray-200 pb-2 mb-2">Identitas Unit</h4>
+            </div>
+
+            <div>
+              <label class="block text-[13px] font-semibold text-gray-600 mb-1.5">Main Branch</label>
+              <input type="text" id="main_branch" class="w-full px-3 py-2.5 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-100 focus:border-blue-500 outline-none transition-all" required placeholder="Contoh: 437">
+            </div>
+
+            <div>
+              <label class="block text-[13px] font-semibold text-gray-600 mb-1.5">Branch Office</label>
+              <select id="branch_office" class="w-full px-3 py-2.5 border border-gray-300 rounded-lg text-sm bg-white focus:ring-2 focus:ring-blue-100 focus:border-blue-500 outline-none transition-all" required onchange="syncUnitKerjaOptionsFromBranchOffice()">
+                <option value="">Pilih Branch Office...</option>
+              </select>
+            </div>
+
+            <div class="md:col-span-2">
+              <label class="block text-[13px] font-semibold text-gray-600 mb-1.5">Kode Branch</label>
+              <input type="text" id="kode_branch" class="w-full px-3 py-2.5 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-100 focus:border-blue-500 outline-none transition-all" required placeholder="Contoh: 920">
+              <p class="text-[11px] text-slate-400 mt-1">Untuk User, otomatis sesuai username saat login.</p>
+            </div>
+
+            <div class="col-span-1 md:col-span-2">
+              <label class="block text-[13px] font-semibold text-gray-600 mb-1.5">Unit Kerja</label>
+              <input list="ukerDatalist" type="text" id="nama_uker" onchange="autoFillBranchFromUnitKerja()" class="w-full px-3 py-2.5 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-100 focus:border-blue-500 outline-none transition-all" required placeholder="Ketik / cari Unit Kerja...">
+              <datalist id="ukerDatalist"></datalist>
+            </div>
+
+            <div class="col-span-1 md:col-span-2 mt-4">
+              <h4 class="font-bold text-[#0857C3] text-sm border-b border-gray-200 pb-2 mb-2">Spesifikasi Perangkat</h4>
+            </div>
+
+            <div>
+              <label class="block text-[13px] font-semibold text-gray-600 mb-1.5">Nama Perangkat</label>
+              <input type="text" id="nama_perangkat" class="w-full px-3 py-2.5 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-100 focus:border-blue-500 outline-none transition-all" required placeholder="Contoh: Laptop Standard / PC">
+            </div>
+
+            <div>
+              <label class="block text-[13px] font-semibold text-gray-600 mb-1.5">Serial Number</label>
+              <input type="text" id="serial_number" class="w-full px-3 py-2.5 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-100 focus:border-blue-500 outline-none transition-all" required>
+            </div>
+
+            <div>
+              <label class="block text-[13px] font-semibold text-gray-600 mb-1.5">Merk</label>
+              <input type="text" id="merk" class="w-full px-3 py-2.5 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-100 focus:border-blue-500 outline-none transition-all" placeholder="Contoh: Dell / HP / Lenovo">
+            </div>
+
+            <div>
+              <label class="block text-[13px] font-semibold text-gray-600 mb-1.5">Model</label>
+              <input type="text" id="model" class="w-full px-3 py-2.5 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-100 focus:border-blue-500 outline-none transition-all" placeholder="Contoh: OptiPlex 5090">
+            </div>
+
+            <div>
+              <label class="block text-[13px] font-semibold text-gray-600 mb-1.5">Processor</label>
+              <input type="text" id="processor" class="w-full px-3 py-2.5 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-100 focus:border-blue-500 outline-none transition-all" placeholder="Contoh: i5-11400">
+            </div>
+
+            <div>
+              <label class="block text-[13px] font-semibold text-gray-600 mb-1.5">RAM</label>
+              <input type="text" id="ram" class="w-full px-3 py-2.5 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-100 focus:border-blue-500 outline-none transition-all" placeholder="Contoh: 8GB / 16GB">
+            </div>
+
+            <div>
+              <label class="block text-[13px] font-semibold text-gray-600 mb-1.5">Operating System</label>
+              <select id="os" class="w-full px-3 py-2.5 border border-gray-300 rounded-lg text-sm bg-white focus:ring-2 focus:ring-blue-100 focus:border-blue-500 outline-none transition-all" required onchange="toggleOSOther()">
+                <option value="">Pilih Operating System...</option>
+                <option value="WIN 11">WIN 11</option>
+                <option value="WIN 10">WIN 10</option>
+                <option value="WIN 7">WIN 7</option>
+                <option value="WIN XP">WIN XP</option>
+                <option value="OTHER">OTHER</option>
+              </select>
+              <input type="text" id="os_other" class="mt-2 hidden w-full px-3 py-2.5 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-100 focus:border-blue-500 outline-none transition-all" placeholder="Isi OS lainnya (contoh: Ubuntu 22.04)" />
+            </div>
+
+            <div>
+              <label class="block text-[13px] font-semibold text-gray-600 mb-1.5">Tahun Penerimaan</label>
+              <input type="text" id="tahun_penerimaan" inputmode="numeric" maxlength="4" class="w-full px-3 py-2.5 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-100 focus:border-blue-500 outline-none transition-all" required placeholder="Ketik tahun (YYYY)" />
+            </div>
+
+            <div class="col-span-1 md:col-span-2 mt-4">
+              <h4 class="font-bold text-[#0857C3] text-sm border-b border-gray-200 pb-2 mb-2">Status</h4>
+            </div>
+
+            <div class="col-span-1 md:col-span-2">
+              <label class="block text-[13px] font-semibold text-gray-600 mb-1.5">Kondisi Perangkat</label>
+              <select id="kondisi" class="w-full px-3 py-2.5 border border-gray-300 rounded-lg text-sm bg-white focus:ring-2 focus:ring-blue-100 focus:border-blue-500 outline-none transition-all" required>
+                <option value="">Pilih Kondisi...</option>
+                <option value="1-Mati/Rusak, Masih Diperlukan Untuk Diganti">1-Mati/Rusak, Masih Diperlukan Untuk Diganti</option>
+                <option value="2-Tidak Layak (Kondisi Perangkat Atau Fisik Sudah Tidak Baik)">2-Tidak Layak (Kondisi Perangkat Atau Fisik Sudah Tidak Baik)</option>
+                <option value="3-Tidak Dapat Diupgrade Memory Dan/Atau WIN 10, Bisa Digunakan (Perlu Perbaikan)">3-Tidak Dapat Diupgrade Memory Dan/Atau WIN 10, Bisa Digunakan (Perlu Perbaikan)</option>
+                <option value="4-Perlu Upgrade Hardware Dan/Atau Software, Bisa Digunakan">4-Perlu Upgrade Hardware Dan/Atau Software, Bisa Digunakan</option>
+                <option value="5-Sangat Baik (Spesifikasi Sesuai Standar, Berfungsi Baik)">5-Sangat Baik (Spesifikasi Sesuai Standar, Berfungsi Baik)</option>
+              </select>
+            </div>
+
+            <div>
+              <label class="block text-[13px] font-semibold text-gray-600 mb-1.5">Status Perangkat</label>
+              <select id="status" class="w-full px-3 py-2.5 border border-gray-300 rounded-lg text-sm bg-white focus:ring-2 focus:ring-blue-100 focus:border-blue-500 outline-none transition-all" required>
+                <option value="">Pilih Status...</option>
+                <option value="PH">PH</option>
+                <option value="Gudang">Gudang</option>
+                <option value="Masih Terpakai">Masih Terpakai</option>
+              </select>
+            </div>
+          </div>
+        </form>
+      </div>
+
+      <div class="px-6 py-4 border-t border-gray-100 bg-white flex justify-end gap-3 rounded-b-xl">
+        <button type="button" onclick="tutupModalForm()" class="px-5 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 font-semibold text-sm transition">Batal</button>
+        <button type="submit" form="formPerangkat" class="px-5 py-2 bg-brand-blue text-white rounded-lg hover:bg-blue-700 font-semibold text-sm transition shadow">Simpan Data</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwcw-U7VtN3WzDLDnbnGYktjU0tkr6Q5uPsYJ_hHDYMIJfWNIn4TWFo8pnrX1Tpz-bp/exec';
+    const ADMIN_DEFAULT_PASSWORD = '123456';
+    const USER_DEFAULT_PASSWORD = '123456';
+
+    const ALLOWED_USER_BRANCH_CODES = new Set([
+      '920','7239','921','828','4858','7957','4861','7812','7425','3850','437','1184','536','1144','1658','1812',
+      '2136','393','521','2235','509','2171','1185','1143','1581','1760','1236','1234','3470','3862','832','3863',
+      '831','4803','3864','7371','830','7370','188','1164','8009','994','924','8131','7164','824','382','524',
+      '1511','8080','7165','7813','829','820','4860','819','7592','917','1145','2135','1790','3325','520','1439',
+      '962','3327','3323','3321','952','958','7113','379','332','526','653','2038','2039','1390','788','3244',
+      '7807','863','3241','3322','3310','3312','418','864','7853','3319','8081','916','7625','7111','798','7423',
+      '7089','7424','396','1106','1697','2137','2139','996','3242','7753','959','3225','3243','7626','840','3224',
+      '963','7195','2187','1767','399','2040','2045','1122','377','2041','539','1618','19','1172','1387','1202',
+      '1386','397','2172','1253','1118','398','1177','417','1120','1562','1512','915','7138','818','7144','7207',
+      '3848','821','918','7486','7955','7956','4863','7112','7194','120','1129','1226','1803','2126','438','2011',
+      '2010','1791','7819','7487','826','822','825','817','7349','7369','3849','823','4862','7211','827','838',
+      '445','1132','956','957','3316','592','7740','954','3320','7281','3315','3317','395','505','1210','1660',
+      '3865','4815','4816','3866','3867','4817','166','998','1173','7620','4859','7621','919','7238','1127','4824',
+      '4825','3868','3869','4826','4827','62','4833','3702','4834','4835','8167','4836','7411','3621','3698',
+      '8168','3851','4832','80','2258','1609','833','3852','4843','7386','3853','4844','4845','4846','4847',
+      '4848','8020','7954','7122','3854','4849','8021','7793','3855','84','1166','1411','1412','1617','1868'
+    ]);
+
+    const MASTER_BRANCH_REFERENCE = [
+      { main_branch:'437', branch_office:'KC Balaraja', kode_branch:'920', kategori:'BRI UNIT', nama_uker:'UNIT BALARAJA' },
+      { main_branch:'437', branch_office:'KC Balaraja', kode_branch:'7239', kategori:'BRI UNIT', nama_uker:'UNIT CIBADAK BALARAJA' },
+      { main_branch:'437', branch_office:'KC Balaraja', kode_branch:'921', kategori:'BRI UNIT', nama_uker:'UNIT CIKUPA BALARAJA' },
+      { main_branch:'437', branch_office:'KC Balaraja', kode_branch:'828', kategori:'BRI UNIT', nama_uker:'UNIT CISOKA BALARAJA' },
+      { main_branch:'437', branch_office:'KC Balaraja', kode_branch:'4858', kategori:'BRI UNIT', nama_uker:'UNIT JAYANTI BALARAJA' },
+      { main_branch:'437', branch_office:'KC Balaraja', kode_branch:'7957', kategori:'BRI UNIT', nama_uker:'UNIT KRESEK BALARAJA' },
+      { main_branch:'437', branch_office:'KC Balaraja', kode_branch:'4861', kategori:'BRI UNIT', nama_uker:'UNIT KRONJO BALARAJA' },
+      { main_branch:'437', branch_office:'KC Balaraja', kode_branch:'7812', kategori:'BRI UNIT', nama_uker:'UNIT PANONGAN BALARAJA' },
+      { main_branch:'437', branch_office:'KC Balaraja', kode_branch:'7425', kategori:'BRI UNIT', nama_uker:'UNIT SAGA BALARAJA' },
+      { main_branch:'437', branch_office:'KC Balaraja', kode_branch:'3850', kategori:'BRI UNIT', nama_uker:'UNIT TIGARAKSA BALARAJA' },
+      { main_branch:'437', branch_office:'KC Balaraja', kode_branch:'437', kategori:'KC', nama_uker:'KC BALARAJA' },
+      { main_branch:'437', branch_office:'KC Balaraja', kode_branch:'1184', kategori:'KCP', nama_uker:'KCP CIKUPA' },
+      { main_branch:'437', branch_office:'KC Balaraja', kode_branch:'536', kategori:'KCP', nama_uker:'KCP INDAH MAS BALARAJA' },
+
+      { main_branch:'1144', branch_office:'KC Bandara Soekarno Hatta', kode_branch:'1144', kategori:'KC', nama_uker:'KC BANDARA SOEKARNO HATTA' },
+      { main_branch:'1144', branch_office:'KC Bandara Soekarno Hatta', kode_branch:'1658', kategori:'KK', nama_uker:'KK BEA CUKAI BANDARA SOETTA' },
+      { main_branch:'1144', branch_office:'KC Bandara Soekarno Hatta', kode_branch:'1812', kategori:'KK', nama_uker:'KK T3 ULTIMATE' },
+
+      { main_branch:'393', branch_office:'KC Bintaro', kode_branch:'2136', kategori:'KCP', nama_uker:'KCP GRAHA RAYA BINTARO' },
+      { main_branch:'393', branch_office:'KC Bintaro', kode_branch:'393', kategori:'KC', nama_uker:'KC BINTARO' },
+      { main_branch:'393', branch_office:'KC Bintaro', kode_branch:'521', kategori:'KCP', nama_uker:'KCP BINTARO' },
+      { main_branch:'393', branch_office:'KC Bintaro', kode_branch:'2235', kategori:'KCP', nama_uker:'KCP BINTARO TRADE CENTER' },
+
+      { main_branch:'509', branch_office:'KC Bumi Serpong Damai', kode_branch:'509', kategori:'KC', nama_uker:'KC BUMI SERPONG DAMAI' },
+      { main_branch:'509', branch_office:'KC Bumi Serpong Damai', kode_branch:'2171', kategori:'KCP', nama_uker:'KCP PASAR MODERN BSD' },
+      { main_branch:'509', branch_office:'KC Bumi Serpong Damai', kode_branch:'1185', kategori:'KCP', nama_uker:'KCP PUSPIPTEK RAYA' },
+      { main_branch:'509', branch_office:'KC Bumi Serpong Damai', kode_branch:'1143', kategori:'KCP', nama_uker:'KCP SERPONG' },
+      { main_branch:'509', branch_office:'KC Bumi Serpong Damai', kode_branch:'1581', kategori:'KK', nama_uker:'KK BOULEVARD BSD' },
+      { main_branch:'509', branch_office:'KC Bumi Serpong Damai', kode_branch:'1760', kategori:'KK', nama_uker:'KK BPPT PUSPIPTEK SERPONG' },
+      { main_branch:'509', branch_office:'KC Bumi Serpong Damai', kode_branch:'1236', kategori:'KK', nama_uker:'KK ITC BSD' },
+      { main_branch:'509', branch_office:'KC Bumi Serpong Damai', kode_branch:'1234', kategori:'KK', nama_uker:'KK SERPONG RAYA' },
+
+      { main_branch:'188', branch_office:'KC Cilegon', kode_branch:'3470', kategori:'BRI UNIT', nama_uker:'UNIT ANYAR CILEGON' },
+      { main_branch:'188', branch_office:'KC Cilegon', kode_branch:'3862', kategori:'BRI UNIT', nama_uker:'UNIT CIGADING CILEGON' },
+      { main_branch:'188', branch_office:'KC Cilegon', kode_branch:'832', kategori:'BRI UNIT', nama_uker:'UNIT MERAK CILEGON' },
+      { main_branch:'188', branch_office:'KC Cilegon', kode_branch:'3863', kategori:'BRI UNIT', nama_uker:'UNIT PASAR BARU CILEGON' },
+      { main_branch:'188', branch_office:'KC Cilegon', kode_branch:'831', kategori:'BRI UNIT', nama_uker:'UNIT PLTU SURALAYA CILEGON' },
+      { main_branch:'188', branch_office:'KC Cilegon', kode_branch:'4803', kategori:'BRI UNIT', nama_uker:'UNIT PONDOK CILEGON INDAH CILEGON' },
+      { main_branch:'188', branch_office:'KC Cilegon', kode_branch:'3864', kategori:'BRI UNIT', nama_uker:'UNIT RAMANUJU CILEGON' },
+      { main_branch:'188', branch_office:'KC Cilegon', kode_branch:'7371', kategori:'BRI UNIT', nama_uker:'UNIT SALIRA CILEGON' },
+      { main_branch:'188', branch_office:'KC Cilegon', kode_branch:'830', kategori:'BRI UNIT', nama_uker:'UNIT SUKMAJAYA CILEGON' },
+      { main_branch:'188', branch_office:'KC Cilegon', kode_branch:'7370', kategori:'BRI UNIT', nama_uker:'UNIT TEGAL WANGI CILEGON' },
+      { main_branch:'188', branch_office:'KC Cilegon', kode_branch:'188', kategori:'KC', nama_uker:'KC CILEGON' },
+
+      { main_branch:'382', branch_office:'KC Ciputat', kode_branch:'8009', kategori:'BRI UNIT', nama_uker:'UNIT PONDOK BETUNG CILEDUG' },
+      { main_branch:'382', branch_office:'KC Ciputat', kode_branch:'994', kategori:'BRI UNIT', nama_uker:'UNIT CIPUTAT JAKARTA' },
+      { main_branch:'382', branch_office:'KC Ciputat', kode_branch:'924', kategori:'BRI UNIT', nama_uker:'UNIT JUANDA CIPUTAT' },
+      { main_branch:'382', branch_office:'KC Ciputat', kode_branch:'8131', kategori:'BRI UNIT', nama_uker:'UNIT KAMPUNG UTAN CIPUTAT' },
+      { main_branch:'382', branch_office:'KC Ciputat', kode_branch:'7164', kategori:'BRI UNIT', nama_uker:'UNIT PARUNG SERAB CIPUTAT' },
+      { main_branch:'382', branch_office:'KC Ciputat', kode_branch:'824', kategori:'BRI UNIT', nama_uker:'UNIT PONDOK AREN CIPUTAT' },
+      { main_branch:'382', branch_office:'KC Ciputat', kode_branch:'382', kategori:'KC', nama_uker:'KC CIPUTAT' },
+      { main_branch:'382', branch_office:'KC Ciputat', kode_branch:'524', kategori:'KCP', nama_uker:'KCP CIRENDEU' },
+      { main_branch:'382', branch_office:'KC Ciputat', kode_branch:'1511', kategori:'KK', nama_uker:'KK UIN SYARIF HIDAYATULLAH' },
+
+      { main_branch:'1145', branch_office:'KC Gading Serpong', kode_branch:'8080', kategori:'BRI UNIT', nama_uker:'UNIT BINONG BSD' },
+      { main_branch:'1145', branch_office:'KC Gading Serpong', kode_branch:'7165', kategori:'BRI UNIT', nama_uker:'UNIT BITUNG BSD' },
+      { main_branch:'1145', branch_office:'KC Gading Serpong', kode_branch:'7813', kategori:'BRI UNIT', nama_uker:'UNIT BOJONG NANGKA BSD' },
+      { main_branch:'1145', branch_office:'KC Gading Serpong', kode_branch:'829', kategori:'BRI UNIT', nama_uker:'UNIT BSD TANGERANG' },
+      { main_branch:'1145', branch_office:'KC Gading Serpong', kode_branch:'820', kategori:'BRI UNIT', nama_uker:'UNIT CURUG KULON BSD' },
+      { main_branch:'1145', branch_office:'KC Gading Serpong', kode_branch:'4860', kategori:'BRI UNIT', nama_uker:'UNIT KELAPA DUA BSD' },
+      { main_branch:'1145', branch_office:'KC Gading Serpong', kode_branch:'819', kategori:'BRI UNIT', nama_uker:'UNIT LEGOK BSD' },
+      { main_branch:'1145', branch_office:'KC Gading Serpong', kode_branch:'7592', kategori:'BRI UNIT', nama_uker:'UNIT RAWABUNTU BSD' },
+      { main_branch:'1145', branch_office:'KC Gading Serpong', kode_branch:'917', kategori:'BRI UNIT', nama_uker:'UNIT SERPONG BSD' },
+      { main_branch:'1145', branch_office:'KC Gading Serpong', kode_branch:'1145', kategori:'KC', nama_uker:'KC GADING SERPONG' },
+      { main_branch:'1145', branch_office:'KC Gading Serpong', kode_branch:'2135', kategori:'KCP', nama_uker:'KCP ALAM SUTRA' },
+
+      { main_branch:'379', branch_office:'KC Jakarta Daan Mogot', kode_branch:'3325', kategori:'BRI UNIT', nama_uker:'UNIT JELAMBAR JELAMBAR' },
+      { main_branch:'379', branch_office:'KC Jakarta Daan Mogot', kode_branch:'520', kategori:'KCP', nama_uker:'KCP SUNRISE GARDEN' },
+      { main_branch:'379', branch_office:'KC Jakarta Daan Mogot', kode_branch:'1439', kategori:'KK', nama_uker:'KK SATPAS DAAN MOGOT' },
+      { main_branch:'379', branch_office:'KC Jakarta Daan Mogot', kode_branch:'962', kategori:'BRI UNIT', nama_uker:'UNIT RSAB JAKARTA' },
+      { main_branch:'379', branch_office:'KC Jakarta Daan Mogot', kode_branch:'3327', kategori:'BRI UNIT', nama_uker:'UNIT DAAN MOGOT JAKARTA' },
+      { main_branch:'379', branch_office:'KC Jakarta Daan Mogot', kode_branch:'3323', kategori:'BRI UNIT', nama_uker:'UNIT KEDOYA JAKARTA' },
+      { main_branch:'379', branch_office:'KC Jakarta Daan Mogot', kode_branch:'3321', kategori:'BRI UNIT', nama_uker:'UNIT KEMBANGAN JAKARTA' },
+      { main_branch:'379', branch_office:'KC Jakarta Daan Mogot', kode_branch:'952', kategori:'BRI UNIT', nama_uker:'UNIT POLDA METRO JAYA' },
+      { main_branch:'379', branch_office:'KC Jakarta Daan Mogot', kode_branch:'958', kategori:'BRI UNIT', nama_uker:'UNIT PURI INDAH JAKARTA' },
+      { main_branch:'379', branch_office:'KC Jakarta Daan Mogot', kode_branch:'7113', kategori:'BRI UNIT', nama_uker:'UNIT TAMAN KOTA JAKARTA' },
+      { main_branch:'379', branch_office:'KC Jakarta Daan Mogot', kode_branch:'379', kategori:'KC', nama_uker:'KC Jakarta Daan Mogot' },
+
+      { main_branch:'332', branch_office:'KC Jakarta Hayam Wuruk', kode_branch:'332', kategori:'KC', nama_uker:'KC Jakarta Hayam Wuruk' },
+      { main_branch:'332', branch_office:'KC Jakarta Hayam Wuruk', kode_branch:'526', kategori:'KCP', nama_uker:'KCP Glodok' },
+      { main_branch:'332', branch_office:'KC Jakarta Hayam Wuruk', kode_branch:'653', kategori:'KCP', nama_uker:'KCP Jembatan Lima' },
+      { main_branch:'332', branch_office:'KC Jakarta Hayam Wuruk', kode_branch:'2038', kategori:'KCP', nama_uker:'KCP Lokasari Plaza' },
+      { main_branch:'332', branch_office:'KC Jakarta Hayam Wuruk', kode_branch:'2039', kategori:'KCP', nama_uker:'KCP Mangga Besar' },
+      { main_branch:'332', branch_office:'KC Jakarta Hayam Wuruk', kode_branch:'1390', kategori:'KK', nama_uker:'KK Lindeteves TC' },
+
+      { main_branch:'418', branch_office:'KC Jakarta Jelambar', kode_branch:'3244', kategori:'BRI UNIT', nama_uker:'UNIT ANGKE JELAMBAR' },
+      { main_branch:'418', branch_office:'KC Jakarta Jelambar', kode_branch:'7807', kategori:'BRI UNIT', nama_uker:'UNIT DUTA MAS JELAMBAR' },
+      { main_branch:'418', branch_office:'KC Jakarta Jelambar', kode_branch:'863', kategori:'BRI UNIT', nama_uker:'UNIT GROGOL JELAMBAR' },
+      { main_branch:'418', branch_office:'KC Jakarta Jelambar', kode_branch:'3241', kategori:'BRI UNIT', nama_uker:'UNIT KAPUK RAYA JELAMBAR' },
+      { main_branch:'418', branch_office:'KC Jakarta Jelambar', kode_branch:'3322', kategori:'BRI UNIT', nama_uker:'UNIT KEAMANAN' },
+      { main_branch:'418', branch_office:'KC Jakarta Jelambar', kode_branch:'3310', kategori:'BRI UNIT', nama_uker:'UNIT PEJAGALAN JELAMBAR' },
+      { main_branch:'418', branch_office:'KC Jakarta Jelambar', kode_branch:'3312', kategori:'BRI UNIT', nama_uker:'UNIT WIJAYA KUSUMA JELAMBAR' },
+      { main_branch:'418', branch_office:'KC Jakarta Jelambar', kode_branch:'418', kategori:'KC', nama_uker:'KC Jakarta Jelambar' },
+
+      { main_branch:'396', branch_office:'KC Jakarta Joglo', kode_branch:'864', kategori:'BRI UNIT', nama_uker:'UNIT KEBON NANAS' },
+      { main_branch:'396', branch_office:'KC Jakarta Joglo', kode_branch:'7853', kategori:'BRI UNIT', nama_uker:'UNIT JOGLO BARU TANJUNG DUREN' },
+      { main_branch:'396', branch_office:'KC Jakarta Joglo', kode_branch:'3319', kategori:'BRI UNIT', nama_uker:'UNIT MERUYA SELATAN TANJUNG DU' },
+      { main_branch:'396', branch_office:'KC Jakarta Joglo', kode_branch:'8081', kategori:'BRI UNIT', nama_uker:'UNIT PONDOK JAGUNG PAMULANG' },
+      { main_branch:'396', branch_office:'KC Jakarta Joglo', kode_branch:'916', kategori:'BRI UNIT', nama_uker:'UNIT CILEDUG' },
+      { main_branch:'396', branch_office:'KC Jakarta Joglo', kode_branch:'7625', kategori:'BRI UNIT', nama_uker:'UNIT HAJI MENCONG CILEDUG' },
+      { main_branch:'396', branch_office:'KC Jakarta Joglo', kode_branch:'7111', kategori:'BRI UNIT', nama_uker:'UNIT KARANG TENGAH CILEDUG' },
+      { main_branch:'396', branch_office:'KC Jakarta Joglo', kode_branch:'798', kategori:'BRI UNIT', nama_uker:'UNIT KREO JAKARTA CILEDUG' },
+      { main_branch:'396', branch_office:'KC Jakarta Joglo', kode_branch:'7423', kategori:'BRI UNIT', nama_uker:'UNIT PAKUJAYA CILEDUG' },
+      { main_branch:'396', branch_office:'KC Jakarta Joglo', kode_branch:'7089', kategori:'BRI UNIT', nama_uker:'UNIT PINANG CILEDUG' },
+      { main_branch:'396', branch_office:'KC Jakarta Joglo', kode_branch:'7424', kategori:'BRI UNIT', nama_uker:'UNIT RADEN SALEH CILEDUG' },
+      { main_branch:'396', branch_office:'KC Jakarta Joglo', kode_branch:'396', kategori:'KC', nama_uker:'KC Jakarta Joglo' },
+      { main_branch:'396', branch_office:'KC Jakarta Joglo', kode_branch:'1106', kategori:'KCP', nama_uker:'KCP CILEDUG' },
+      { main_branch:'396', branch_office:'KC Jakarta Joglo', kode_branch:'1697', kategori:'KCP', nama_uker:'KCP CIPADU' },
+      { main_branch:'396', branch_office:'KC Jakarta Joglo', kode_branch:'2137', kategori:'KCP', nama_uker:'KCP KARANG TENGAH' },
+      { main_branch:'396', branch_office:'KC Jakarta Joglo', kode_branch:'2139', kategori:'KCP', nama_uker:'KCP KAVLING DKI' },
+
+      { main_branch:'399', branch_office:'KC Jakarta Kalideres', kode_branch:'996', kategori:'BRI UNIT', nama_uker:'UNIT CENGKARENG BARAT JAKARTA' },
+      { main_branch:'399', branch_office:'KC Jakarta Kalideres', kode_branch:'3242', kategori:'BRI UNIT', nama_uker:'UNIT CENGKARENG TIMUR JAKARTA' },
+      { main_branch:'399', branch_office:'KC Jakarta Kalideres', kode_branch:'7753', kategori:'BRI UNIT', nama_uker:'UNIT DURI KOSAMBI DAAN MOGOT' },
+      { main_branch:'399', branch_office:'KC Jakarta Kalideres', kode_branch:'959', kategori:'BRI UNIT', nama_uker:'UNIT KALIDERES JAKARTA' },
+      { main_branch:'399', branch_office:'KC Jakarta Kalideres', kode_branch:'3225', kategori:'BRI UNIT', nama_uker:'UNIT PASAR TIMBUL JAKARTA' },
+      { main_branch:'399', branch_office:'KC Jakarta Kalideres', kode_branch:'3243', kategori:'BRI UNIT', nama_uker:'UNIT PETA BARAT JAKARTA' },
+      { main_branch:'399', branch_office:'KC Jakarta Kalideres', kode_branch:'7626', kategori:'BRI UNIT', nama_uker:'UNIT PETA UTARA JAKARTA DAAN M' },
+      { main_branch:'399', branch_office:'KC Jakarta Kalideres', kode_branch:'840', kategori:'BRI UNIT', nama_uker:'UNIT RAWABUAYA JAKARTA' },
+      { main_branch:'399', branch_office:'KC Jakarta Kalideres', kode_branch:'3224', kategori:'BRI UNIT', nama_uker:'UNIT SEMANAN JAKARTA' },
+      { main_branch:'399', branch_office:'KC Jakarta Kalideres', kode_branch:'963', kategori:'BRI UNIT', nama_uker:'UNIT TEGAL ALUR JAKARTA' },
+      { main_branch:'399', branch_office:'KC Jakarta Kalideres', kode_branch:'7195', kategori:'BRI UNIT', nama_uker:'UNIT BENDA TANGERANG' },
+      { main_branch:'399', branch_office:'KC Jakarta Kalideres', kode_branch:'2187', kategori:'KCP', nama_uker:'KCP CENGKARENG TIMUR' },
+      { main_branch:'399', branch_office:'KC Jakarta Kalideres', kode_branch:'1767', kategori:'KCP', nama_uker:'KCP CITY PARK' },
+      { main_branch:'399', branch_office:'KC Jakarta Kalideres', kode_branch:'399', kategori:'KC', nama_uker:'KC Jakarta Kalideres' },
+      { main_branch:'399', branch_office:'KC Jakarta Kalideres', kode_branch:'2040', kategori:'KCP', nama_uker:'KCP CITRA NIAGA' },
+      { main_branch:'399', branch_office:'KC Jakarta Kalideres', kode_branch:'2045', kategori:'KCP', nama_uker:'KCP MUTIARA TAMAN PALEM' },
+      { main_branch:'399', branch_office:'KC Jakarta Kalideres', kode_branch:'1122', kategori:'KCP', nama_uker:'KCP TAMAN PALEM' },
+
+      { main_branch:'377', branch_office:'KC Jakarta Kebon Jeruk', kode_branch:'377', kategori:'KC', nama_uker:'KC Jakarta Kebon Jeruk' },
+      { main_branch:'377', branch_office:'KC Jakarta Kebon Jeruk', kode_branch:'2041', kategori:'KCP', nama_uker:'KCP BATUSARI' },
+      { main_branch:'377', branch_office:'KC Jakarta Kebon Jeruk', kode_branch:'539', kategori:'KCP', nama_uker:'KCP BRI KEBON JERUK / INTERCON' },
+      { main_branch:'377', branch_office:'KC Jakarta Kebon Jeruk', kode_branch:'1618', kategori:'KK', nama_uker:'KK MALL CIPUTRA JAKARTA' },
+
+      { main_branch:'19', branch_office:'KC Jakarta Kota', kode_branch:'19', kategori:'KC', nama_uker:'KC Jakarta Kota' },
+      { main_branch:'19', branch_office:'KC Jakarta Kota', kode_branch:'1172', kategori:'KCP', nama_uker:'KCP TUBAGUS ANGKE' },
+      { main_branch:'19', branch_office:'KC Jakarta Kota', kode_branch:'1387', kategori:'KK', nama_uker:'KK ASEMKA' },
+      { main_branch:'19', branch_office:'KC Jakarta Kota', kode_branch:'1202', kategori:'KK', nama_uker:'KK GEDUNG KOMPAS' },
+
+      { main_branch:'397', branch_office:'KC Jakarta Palmerah', kode_branch:'1386', kategori:'KK', nama_uker:'KK RS PELNI' },
+      { main_branch:'397', branch_office:'KC Jakarta Palmerah', kode_branch:'397', kategori:'KC', nama_uker:'KC Jakarta Palmerah' },
+      { main_branch:'397', branch_office:'KC Jakarta Palmerah', kode_branch:'2172', kategori:'KCP', nama_uker:'KCP POS PENGUMBEN' },
+      { main_branch:'397', branch_office:'KC Jakarta Palmerah', kode_branch:'1253', kategori:'KK', nama_uker:'KK MENPORA' },
+
+      { main_branch:'398', branch_office:'KC Jakarta Puri Niaga', kode_branch:'1118', kategori:'KCP', nama_uker:'KCP PESANGGRAHAN' },
+      { main_branch:'398', branch_office:'KC Jakarta Puri Niaga', kode_branch:'398', kategori:'KC', nama_uker:'KC Jakarta Puri Niaga' },
+
+      { main_branch:'417', branch_office:'KC Jakarta S Parman', kode_branch:'417', kategori:'KC', nama_uker:'KC Jakarta S Parman' },
+      { main_branch:'417', branch_office:'KC Jakarta S Parman', kode_branch:'1177', kategori:'KCP', nama_uker:'KCP MERUYA ILIR' },
+      { main_branch:'417', branch_office:'KC Jakarta S Parman', kode_branch:'1120', kategori:'KCP', nama_uker:'KCP SLIPI' },
+      { main_branch:'417', branch_office:'KC Jakarta S Parman', kode_branch:'1562', kategori:'KK', nama_uker:'KK PENGADILAN NEGERI JAKBAR' },
+      { main_branch:'417', branch_office:'KC Jakarta S Parman', kode_branch:'1512', kategori:'KK', nama_uker:'KK RS DHARMAIS' },
+
+      { main_branch:'120', branch_office:'KC Jakarta Tangerang A Yani', kode_branch:'915', kategori:'BRI UNIT', nama_uker:'UNIT AHMAD YANI TANGERANG' },
+      { main_branch:'120', branch_office:'KC Jakarta Tangerang A Yani', kode_branch:'7138', kategori:'BRI UNIT', nama_uker:'UNIT AMPERA PORIS TANGERANG' },
+      { main_branch:'120', branch_office:'KC Jakarta Tangerang A Yani', kode_branch:'818', kategori:'BRI UNIT', nama_uker:'UNIT CIPONDOH TANGERANG' },
+      { main_branch:'120', branch_office:'KC Jakarta Tangerang A Yani', kode_branch:'7144', kategori:'BRI UNIT', nama_uker:'UNIT DADAP TANGERANG' },
+      { main_branch:'120', branch_office:'KC Jakarta Tangerang A Yani', kode_branch:'7207', kategori:'BRI UNIT', nama_uker:'UNIT DUTA GARDEN TANGERANG' },
+      { main_branch:'120', branch_office:'KC Jakarta Tangerang A Yani', kode_branch:'3848', kategori:'BRI UNIT', nama_uker:'UNIT KAMPUNG MELAYU TANGERANG' },
+      { main_branch:'120', branch_office:'KC Jakarta Tangerang A Yani', kode_branch:'821', kategori:'BRI UNIT', nama_uker:'UNIT KEBON BESAR TANGERANG' },
+      { main_branch:'120', branch_office:'KC Jakarta Tangerang A Yani', kode_branch:'918', kategori:'BRI UNIT', nama_uker:'UNIT MALABAR TANGERANG' },
+      { main_branch:'120', branch_office:'KC Jakarta Tangerang A Yani', kode_branch:'7486', kategori:'BRI UNIT', nama_uker:'UNIT NEGLASARI TANGERANG' },
+      { main_branch:'120', branch_office:'KC Jakarta Tangerang A Yani', kode_branch:'7955', kategori:'BRI UNIT', nama_uker:'UNIT PASAR MALABAR TANGERANG' },
+      { main_branch:'120', branch_office:'KC Jakarta Tangerang A Yani', kode_branch:'7956', kategori:'BRI UNIT', nama_uker:'UNIT PASAR ROYAL TANGERANG' },
+      { main_branch:'120', branch_office:'KC Jakarta Tangerang A Yani', kode_branch:'4863', kategori:'BRI UNIT', nama_uker:'UNIT PERUMNAS I TANGERANG' },
+      { main_branch:'120', branch_office:'KC Jakarta Tangerang A Yani', kode_branch:'7112', kategori:'BRI UNIT', nama_uker:'UNIT PETIR TANGERANG' },
+      { main_branch:'120', branch_office:'KC Jakarta Tangerang A Yani', kode_branch:'7194', kategori:'BRI UNIT', nama_uker:'UNIT TANAH TINGGI TANGERANG' },
+      { main_branch:'120', branch_office:'KC Jakarta Tangerang A Yani', kode_branch:'120', kategori:'KC', nama_uker:'KC Jakarta Tangerang' },
+      { main_branch:'120', branch_office:'KC Jakarta Tangerang A Yani', kode_branch:'1129', kategori:'KCP', nama_uker:'KCP TANGERANG PASAR BARU' },
+      { main_branch:'120', branch_office:'KC Jakarta Tangerang A Yani', kode_branch:'1226', kategori:'KK', nama_uker:'KK DIRJEN HAKI KANCA TANGERANG' },
+      { main_branch:'120', branch_office:'KC Jakarta Tangerang A Yani', kode_branch:'1803', kategori:'KK', nama_uker:'KK TASPEN TANGERANG' },
+
+      { main_branch:'438', branch_office:'KC Jakarta Tangerang City', kode_branch:'2126', kategori:'KCP', nama_uker:'KCP PALEM SEMI' },
+      { main_branch:'438', branch_office:'KC Jakarta Tangerang City', kode_branch:'438', kategori:'KC', nama_uker:'KC Jakarta Tangerang City' },
+      { main_branch:'438', branch_office:'KC Jakarta Tangerang City', kode_branch:'2011', kategori:'KCP', nama_uker:'KCP CIKOKOL' },
+      { main_branch:'438', branch_office:'KC Jakarta Tangerang City', kode_branch:'2010', kategori:'KCP', nama_uker:'KCP HASYIM ASHARI' },
+      { main_branch:'438', branch_office:'KC Jakarta Tangerang City', kode_branch:'1791', kategori:'KK', nama_uker:'KK RS USADA INSANI' },
+
+      { main_branch:'445', branch_office:'KC Jakarta Tangerang Merdeka', kode_branch:'7819', kategori:'BRI UNIT', nama_uker:'UNIT BATAKO TANGERANG' },
+      { main_branch:'445', branch_office:'KC Jakarta Tangerang Merdeka', kode_branch:'7487', kategori:'BRI UNIT', nama_uker:'UNIT BUGEL TANGERANG' },
+      { main_branch:'445', branch_office:'KC Jakarta Tangerang Merdeka', kode_branch:'826', kategori:'BRI UNIT', nama_uker:'UNIT CIMONE TANGERANG' },
+      { main_branch:'445', branch_office:'KC Jakarta Tangerang Merdeka', kode_branch:'822', kategori:'BRI UNIT', nama_uker:'UNIT GERENDENG TANGERANG' },
+      { main_branch:'445', branch_office:'KC Jakarta Tangerang Merdeka', kode_branch:'825', kategori:'BRI UNIT', nama_uker:'UNIT JATAKE TANGERANG' },
+      { main_branch:'445', branch_office:'KC Jakarta Tangerang Merdeka', kode_branch:'817', kategori:'BRI UNIT', nama_uker:'UNIT JATIUWUNG TANGERANG' },
+      { main_branch:'445', branch_office:'KC Jakarta Tangerang Merdeka', kode_branch:'7349', kategori:'BRI UNIT', nama_uker:'UNIT DOYONG TANGERANG MERDEKA' },
+      { main_branch:'445', branch_office:'KC Jakarta Tangerang Merdeka', kode_branch:'7369', kategori:'BRI UNIT', nama_uker:'UNIT KUKUN TANGERANG MERDEKA' },
+      { main_branch:'445', branch_office:'KC Jakarta Tangerang Merdeka', kode_branch:'3849', kategori:'BRI UNIT', nama_uker:'UNIT KUTABUMI TANGERANG MERDEKA' },
+      { main_branch:'445', branch_office:'KC Jakarta Tangerang Merdeka', kode_branch:'823', kategori:'BRI UNIT', nama_uker:'UNIT KUTAJAYA TANGERANG MERDEKA' },
+      { main_branch:'445', branch_office:'KC Jakarta Tangerang Merdeka', kode_branch:'4862', kategori:'BRI UNIT', nama_uker:'UNIT MAUK TANGERANG MERDEKA' },
+      { main_branch:'445', branch_office:'KC Jakarta Tangerang Merdeka', kode_branch:'7211', kategori:'BRI UNIT', nama_uker:'UNIT SANGIANG TANGERANG MERDEKA' },
+      { main_branch:'445', branch_office:'KC Jakarta Tangerang Merdeka', kode_branch:'827', kategori:'BRI UNIT', nama_uker:'UNIT SAPATAN TANGERANG MERDEKA' },
+      { main_branch:'445', branch_office:'KC Jakarta Tangerang Merdeka', kode_branch:'838', kategori:'BRI UNIT', nama_uker:'UNIT SUKAMANTRI TANGERANG MERDEKA' },
+      { main_branch:'445', branch_office:'KC Jakarta Tangerang Merdeka', kode_branch:'445', kategori:'KC', nama_uker:'KC Jakarta Tangerang Merdeka' },
+      { main_branch:'445', branch_office:'KC Jakarta Tangerang Merdeka', kode_branch:'1132', kategori:'KCP', nama_uker:'KCP IMAM BONJOL' },
+
+      { main_branch:'395', branch_office:'KC Jakarta Tanjung Duren', kode_branch:'956', kategori:'BRI UNIT', nama_uker:'UNIT KEMANGGISAN JELAMBAR' },
+      { main_branch:'395', branch_office:'KC Jakarta Tanjung Duren', kode_branch:'957', kategori:'BRI UNIT', nama_uker:'UNIT TANJUNG DUREN JELAMBAR' },
+      { main_branch:'395', branch_office:'KC Jakarta Tanjung Duren', kode_branch:'3316', kategori:'BRI UNIT', nama_uker:'UNIT TOMANG' },
+      { main_branch:'395', branch_office:'KC Jakarta Tanjung Duren', kode_branch:'592', kategori:'KCP', nama_uker:'KCP UNIVERSITAS TARUMANEGARA' },
+      { main_branch:'395', branch_office:'KC Jakarta Tanjung Duren', kode_branch:'7740', kategori:'BRI UNIT', nama_uker:'UNIT JATIPULO' },
+      { main_branch:'395', branch_office:'KC Jakarta Tanjung Duren', kode_branch:'954', kategori:'BRI UNIT', nama_uker:'UNIT KEBON JERUK TANJUNG DUREN' },
+      { main_branch:'395', branch_office:'KC Jakarta Tanjung Duren', kode_branch:'3320', kategori:'BRI UNIT', nama_uker:'UNIT MERUYA ILIR TANJUNG DUREN' },
+      { main_branch:'395', branch_office:'KC Jakarta Tanjung Duren', kode_branch:'7281', kategori:'BRI UNIT', nama_uker:'UNIT MERUYA UTARA TANJUNG DURE' },
+      { main_branch:'395', branch_office:'KC Jakarta Tanjung Duren', kode_branch:'3315', kategori:'BRI UNIT', nama_uker:'UNIT POS PENGUMBEN TANJUNG DUR' },
+      { main_branch:'395', branch_office:'KC Jakarta Tanjung Duren', kode_branch:'3317', kategori:'BRI UNIT', nama_uker:'UNIT RAWA BELONG TANJUNG DUREN' },
+      { main_branch:'395', branch_office:'KC Jakarta Tanjung Duren', kode_branch:'395', kategori:'KC', nama_uker:'KC Jakarta Tanjung Duren' },
+      { main_branch:'395', branch_office:'KC Jakarta Tanjung Duren', kode_branch:'505', kategori:'KCP', nama_uker:'KCP CENTRAL PARK' },
+      { main_branch:'395', branch_office:'KC Jakarta Tanjung Duren', kode_branch:'1210', kategori:'KCP', nama_uker:'KCP GREEN VILLE' },
+      { main_branch:'395', branch_office:'KC Jakarta Tanjung Duren', kode_branch:'1660', kategori:'KK', nama_uker:'KK TAMAN RATU' },
+
+      { main_branch:'166', branch_office:'KC Labuan', kode_branch:'3865', kategori:'BRI UNIT', nama_uker:'UNIT CARINGIN LABUAN' },
+      { main_branch:'166', branch_office:'KC Labuan', kode_branch:'4815', kategori:'BRI UNIT', nama_uker:'UNIT CIBALIUNG LABUAN' },
+      { main_branch:'166', branch_office:'KC Labuan', kode_branch:'4816', kategori:'BRI UNIT', nama_uker:'UNIT CIKEUSIK LABUAN' },
+      { main_branch:'166', branch_office:'KC Labuan', kode_branch:'3866', kategori:'BRI UNIT', nama_uker:'UNIT MENES LABUAN' },
+      { main_branch:'166', branch_office:'KC Labuan', kode_branch:'3867', kategori:'BRI UNIT', nama_uker:'UNIT PANIMBANG LABUAN' },
+      { main_branch:'166', branch_office:'KC Labuan', kode_branch:'4817', kategori:'BRI UNIT', nama_uker:'UNIT SOBANG LABUAN' },
+      { main_branch:'166', branch_office:'KC Labuan', kode_branch:'166', kategori:'KC', nama_uker:'KC LABUAN' },
+
+      { main_branch:'1127', branch_office:'KC Pamulang', kode_branch:'998', kategori:'BRI UNIT', nama_uker:'UNIT PONDOK CABE CIPUTAT' },
+      { main_branch:'1127', branch_office:'KC Pamulang', kode_branch:'1173', kategori:'KCP', nama_uker:'KCP UNIVERSITAS TERBUKA' },
+      { main_branch:'1127', branch_office:'KC Pamulang', kode_branch:'7620', kategori:'BRI UNIT', nama_uker:'UNIT CISAUK PAMULANG' },
+      { main_branch:'1127', branch_office:'KC Pamulang', kode_branch:'4859', kategori:'BRI UNIT', nama_uker:'UNIT JOMBANG PAMULANG' },
+      { main_branch:'1127', branch_office:'KC Pamulang', kode_branch:'7621', kategori:'BRI UNIT', nama_uker:'UNIT PAMULANG II PAMULANG' },
+      { main_branch:'1127', branch_office:'KC Pamulang', kode_branch:'919', kategori:'BRI UNIT', nama_uker:'UNIT PAMULANG INDAH PAMULANG' },
+      { main_branch:'1127', branch_office:'KC Pamulang', kode_branch:'7238', kategori:'BRI UNIT', nama_uker:'UNIT PASAR SARUA PAMULANG' },
+      { main_branch:'1127', branch_office:'KC Pamulang', kode_branch:'1127', kategori:'KC', nama_uker:'KC PAMULANG' },
+
+      { main_branch:'62', branch_office:'KC Pandeglang', kode_branch:'4824', kategori:'BRI UNIT', nama_uker:'UNIT BAROS PANDEGLANG' },
+      { main_branch:'62', branch_office:'KC Pandeglang', kode_branch:'4825', kategori:'BRI UNIT', nama_uker:'UNIT CIMANUK PANDEGLANG' },
+      { main_branch:'62', branch_office:'KC Pandeglang', kode_branch:'3868', kategori:'BRI UNIT', nama_uker:'UNIT PASAR BARAT PANDEGLANG' },
+      { main_branch:'62', branch_office:'KC Pandeglang', kode_branch:'3869', kategori:'BRI UNIT', nama_uker:'UNIT PASAR TIMUR PANDEGLANG' },
+      { main_branch:'62', branch_office:'KC Pandeglang', kode_branch:'4826', kategori:'BRI UNIT', nama_uker:'UNIT PICUNG PANDEGLANG' },
+      { main_branch:'62', branch_office:'KC Pandeglang', kode_branch:'4827', kategori:'BRI UNIT', nama_uker:'UNIT SAKETI PANDEGLANG' },
+      { main_branch:'62', branch_office:'KC Pandeglang', kode_branch:'62', kategori:'KC', nama_uker:'KC PANDEGLANG' },
+
+      { main_branch:'80', branch_office:'KC Rangkasbitung', kode_branch:'4833', kategori:'BRI UNIT', nama_uker:'UNIT BANJARSARI RANGKAS BITUNG' },
+      { main_branch:'80', branch_office:'KC Rangkasbitung', kode_branch:'3702', kategori:'BRI UNIT', nama_uker:'UNIT BAYAH RANGKASBITUNG' },
+      { main_branch:'80', branch_office:'KC Rangkasbitung', kode_branch:'4834', kategori:'BRI UNIT', nama_uker:'UNIT CIKOTOK RANGKAS BITUNG' },
+      { main_branch:'80', branch_office:'KC Rangkasbitung', kode_branch:'4835', kategori:'BRI UNIT', nama_uker:'UNIT CIPANAS RANGKAS BITUNG' },
+      { main_branch:'80', branch_office:'KC Rangkasbitung', kode_branch:'8167', kategori:'BRI UNIT', nama_uker:'UNIT GUNUNG KENCANA RANGKASBIT' },
+      { main_branch:'80', branch_office:'KC Rangkasbitung', kode_branch:'4836', kategori:'BRI UNIT', nama_uker:'UNIT MAJA RANGKAS BITUNG' },
+      { main_branch:'80', branch_office:'KC Rangkasbitung', kode_branch:'7411', kategori:'BRI UNIT', nama_uker:'UNIT MALINGTENGAH RANGKAS BITU' },
+      { main_branch:'80', branch_office:'KC Rangkasbitung', kode_branch:'3621', kategori:'BRI UNIT', nama_uker:'UNIT MALINGPING RANGKASBITUNG' },
+      { main_branch:'80', branch_office:'KC Rangkasbitung', kode_branch:'3698', kategori:'BRI UNIT', nama_uker:'UNIT MANDALA RANGKASBITUNG' },
+      { main_branch:'80', branch_office:'KC Rangkasbitung', kode_branch:'8168', kategori:'BRI UNIT', nama_uker:'UNIT MUNCANG RANGKASBITUNG' },
+      { main_branch:'80', branch_office:'KC Rangkasbitung', kode_branch:'3851', kategori:'BRI UNIT', nama_uker:'UNIT PASAR KOTA RANGKAS BTNG' },
+      { main_branch:'80', branch_office:'KC Rangkasbitung', kode_branch:'4832', kategori:'BRI UNIT', nama_uker:'UNIT SAMPAY RANGKAS BITUNG' },
+      { main_branch:'80', branch_office:'KC Rangkasbitung', kode_branch:'80', kategori:'KC', nama_uker:'KC RANGKASBITUNG' },
+      { main_branch:'80', branch_office:'KC Rangkasbitung', kode_branch:'2258', kategori:'KCP', nama_uker:'KCP MALINGPING' },
+      { main_branch:'80', branch_office:'KC Rangkasbitung', kode_branch:'1609', kategori:'KK', nama_uker:'KK MULTATULI' },
+
+      { main_branch:'84', branch_office:'KC Serang', kode_branch:'833', kategori:'BRI UNIT', nama_uker:'UNIT CICERI SERANG' },
+      { main_branch:'84', branch_office:'KC Serang', kode_branch:'3852', kategori:'BRI UNIT', nama_uker:'UNIT CIKANDE SERANG' },
+      { main_branch:'84', branch_office:'KC Serang', kode_branch:'4843', kategori:'BRI UNIT', nama_uker:'UNIT CIKUSAL SERANG' },
+      { main_branch:'84', branch_office:'KC Serang', kode_branch:'7386', kategori:'BRI UNIT', nama_uker:'UNIT CIPOCO SERANG' },
+      { main_branch:'84', branch_office:'KC Serang', kode_branch:'3853', kategori:'BRI UNIT', nama_uker:'UNIT CIRUAS SERANG' },
+      { main_branch:'84', branch_office:'KC Serang', kode_branch:'4844', kategori:'BRI UNIT', nama_uker:'UNIT HASANUDIN SERANG' },
+      { main_branch:'84', branch_office:'KC Serang', kode_branch:'4845', kategori:'BRI UNIT', nama_uker:'UNIT KARANGANTU SERANG' },
+      { main_branch:'84', branch_office:'KC Serang', kode_branch:'4846', kategori:'BRI UNIT', nama_uker:'UNIT KIBIN SERANG' },
+      { main_branch:'84', branch_office:'KC Serang', kode_branch:'4847', kategori:'BRI UNIT', nama_uker:'UNIT KRAGILAN SERANG' },
+      { main_branch:'84', branch_office:'KC Serang', kode_branch:'4848', kategori:'BRI UNIT', nama_uker:'UNIT KRAMAT WATU SERANG' },
+      { main_branch:'84', branch_office:'KC Serang', kode_branch:'8020', kategori:'BRI UNIT', nama_uker:'UNIT PAKUPATAN SERANG' },
+      { main_branch:'84', branch_office:'KC Serang', kode_branch:'7954', kategori:'BRI UNIT', nama_uker:'UNIT PAMARAYAN SERANG' },
+      { main_branch:'84', branch_office:'KC Serang', kode_branch:'7122', kategori:'BRI UNIT', nama_uker:'UNIT PANDARINCANG SERANG' },
+      { main_branch:'84', branch_office:'KC Serang', kode_branch:'3854', kategori:'BRI UNIT', nama_uker:'UNIT PASAR RAU SERANG' },
+      { main_branch:'84', branch_office:'KC Serang', kode_branch:'4849', kategori:'BRI UNIT', nama_uker:'UNIT PONTANG SERANG' },
+      { main_branch:'84', branch_office:'KC Serang', kode_branch:'8021', kategori:'BRI UNIT', nama_uker:'UNIT SEMPU SERANG' },
+      { main_branch:'84', branch_office:'KC Serang', kode_branch:'7793', kategori:'BRI UNIT', nama_uker:'UNIT SINGANDARU SERANG' },
+      { main_branch:'84', branch_office:'KC Serang', kode_branch:'3855', kategori:'BRI UNIT', nama_uker:'UNIT YUMAGA SERANG' },
+      { main_branch:'84', branch_office:'KC Serang', kode_branch:'84', kategori:'KC', nama_uker:'KC SERANG' },
+      { main_branch:'84', branch_office:'KC Serang', kode_branch:'1166', kategori:'KCP', nama_uker:'KCP CIKANDE' },
+      { main_branch:'84', branch_office:'KC Serang', kode_branch:'1411', kategori:'KCP', nama_uker:'KCP KEPANDAIAN' },
+      { main_branch:'84', branch_office:'KC Serang', kode_branch:'1412', kategori:'KK', nama_uker:'KK KOMP PROP BANTEN' },
+      { main_branch:'84', branch_office:'KC Serang', kode_branch:'1617', kategori:'KK', nama_uker:'KK POLDA BANTEN' },
+      { main_branch:'84', branch_office:'KC Serang', kode_branch:'1868', kategori:'KK', nama_uker:'KK TASPEN SERANG' }
+    ];
+
+    let globalDataPerangkat = [];
+    let currentUserRole = '';
+    let currentUserContext = { username:'', role:'', kodeBranch:'', branchOffice:'', namaUker:'', mainBranch:'', kategori:'' };
+    let chartKondisiInstance = null;
+    let chartJenisInstance = null;
+    let uploadParsedRows = [];
+
+    function $(id){ return document.getElementById(id); }
+
+    function normalizeText(val) {
+      return String(val || '').trim().toUpperCase();
+    }
+
+    function isValidUserBranchCode(username) {
+      return ALLOWED_USER_BRANCH_CODES.has(String(username).trim());
+    }
+
+    function getAllBranchOffices() {
+      return [...new Set(
+        MASTER_BRANCH_REFERENCE
+          .map(x => String(x.branch_office || '').trim())
+          .filter(Boolean)
+      )].sort((a, b) => a.localeCompare(b, 'id'));
+    }
+
+    function getReferenceByKodeBranch(kodeBranch) {
+      const kode = String(kodeBranch || '').trim();
+      return MASTER_BRANCH_REFERENCE.find(x => String(x.kode_branch).trim() === kode) || null;
+    }
+
+    function getReferenceByNamaUker(namaUker) {
+      const target = normalizeText(namaUker);
+      return MASTER_BRANCH_REFERENCE.find(x => normalizeText(x.nama_uker) === target) || null;
+    }
+
+    function getUnitKerjaByBranchOffice(branchOffice) {
+      const target = normalizeText(branchOffice);
+      return MASTER_BRANCH_REFERENCE
+        .filter(x => normalizeText(x.branch_office) === target)
+        .map(x => String(x.nama_uker || '').trim())
+        .filter(Boolean)
+        .sort((a, b) => a.localeCompare(b, 'id'));
+    }
+
+    async function apiFetch(action, payload = {}, method = 'POST') {
+      let url = APPS_SCRIPT_URL;
+
+      if (method === 'GET') {
+        const params = new URLSearchParams({ action, ...payload });
+        url += `?${params.toString()}`;
+        const res = await fetch(url, { method: 'GET' });
+        const text = await res.text();
+        let data = {};
+        try { data = JSON.parse(text); } catch {}
+        if (!res.ok) throw new Error(data?.message || `HTTP ${res.status}`);
+        if (data?.success === false) throw new Error(data?.message || 'Request gagal');
+        return data;
+      }
+
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ action, ...payload })
+      });
+
+      const text = await res.text();
+      let data = {};
+      try { data = JSON.parse(text); } catch {}
+
+      if (!res.ok) throw new Error(data?.message || `HTTP ${res.status}`);
+      if (data?.success === false) throw new Error(data?.message || 'Request gagal');
+      return data;
+    }
+
+    function startLoading(text = 'Sedang memproses...') {
+      const loadingText = $('loadingText');
+      const loadingOverlay = $('loadingOverlay');
+      if (loadingText) loadingText.innerText = text;
+      if (loadingOverlay) {
+        loadingOverlay.style.display = 'flex';
+        loadingOverlay.classList.remove('hidden');
+      }
+      document.body.style.pointerEvents = 'none';
+    }
+
+    function endLoading() {
+      const loadingOverlay = $('loadingOverlay');
+      if (loadingOverlay) {
+        loadingOverlay.style.display = 'none';
+        loadingOverlay.classList.add('hidden');
+      }
+      document.body.style.pointerEvents = 'auto';
+    }
+
+    function showAlert(title, text, icon) {
+      return Swal.fire({ title, text, icon, confirmButtonColor:'#0857C3', confirmButtonText:'OK' });
+    }
+
+    function showLoginSuccess() {
+      return Swal.fire({ icon:'success', title:'Login Berhasil', showConfirmButton:false, timer:1300, timerProgressBar:true });
+    }
+
+    function formatTanggalWaktuID(dateInput) {
+      const d = dateInput instanceof Date ? dateInput : new Date(dateInput);
+      if (isNaN(d.getTime())) return '-';
+      const dateStr = new Intl.DateTimeFormat('id-ID', { timeZone:'Asia/Jakarta', weekday:'long', year:'numeric', month:'long', day:'2-digit' }).format(d);
+      const timeStr = new Intl.DateTimeFormat('id-ID', { timeZone:'Asia/Jakarta', hour:'2-digit', minute:'2-digit', hour12:false }).format(d);
+      return `${dateStr} ${timeStr} WIB`;
+    }
+
+    document.addEventListener('DOMContentLoaded', async () => {
+      const overlay = $('loadingOverlay');
+      setTimeout(() => { if (overlay) overlay.style.display = 'none'; }, 500);
+      buildBranchOfficeOptions();
+      checkLoginState();
+    });
+
+    function buildBranchOfficeOptions() {
+      const offices = getAllBranchOffices();
+
+      const selTop = $('filterBranchOfficeTop');
+      if (selTop) {
+        const current = selTop.value || '';
+        selTop.innerHTML = `<option value="">Semua Branch Office</option>`;
+        offices.forEach(b => {
+          const opt = document.createElement('option');
+          opt.value = b;
+          opt.textContent = b;
+          selTop.appendChild(opt);
+        });
+        if (current) selTop.value = current;
+      }
+
+      const selForm = $('branch_office');
+      if (selForm) {
+        const current = selForm.value || '';
+        selForm.innerHTML = `<option value="">Pilih Branch Office...</option>`;
+        offices.forEach(b => {
+          const opt = document.createElement('option');
+          opt.value = b;
+          opt.textContent = b;
+          selForm.appendChild(opt);
+        });
+        if (current) selForm.value = current;
+      }
+    }
+
+    function buildUkerDatalistByBranch(branchOffice) {
+      const dl = $('ukerDatalist');
+      if (!dl) return;
+      dl.innerHTML = '';
+
+      const list = getUnitKerjaByBranchOffice(branchOffice);
+      list.forEach(u => {
+        const opt = document.createElement('option');
+        opt.value = u;
+        dl.appendChild(opt);
+      });
+    }
+
+    function syncUnitKerjaOptionsFromBranchOffice() {
+      const branchOffice = $('branch_office')?.value || '';
+      buildUkerDatalistByBranch(branchOffice);
+      const uker = $('nama_uker');
+      if (uker) uker.value = '';
+    }
+
+    function autoFillBranchFromUnitKerja() {
+      const namaUker = $('nama_uker')?.value || '';
+      const ref = getReferenceByNamaUker(namaUker);
+      if (!ref) return;
+
+      if ($('branch_office')) $('branch_office').value = ref.branch_office || '';
+      if ($('kode_branch') && currentUserRole !== 'User') $('kode_branch').value = ref.kode_branch || '';
+      if ($('main_branch')) $('main_branch').value = ref.main_branch || '';
+    }
+
+    function getKategoriFromUker(namaUker) {
+      const t = String(namaUker || '').trim().toUpperCase();
+      if (t.startsWith('BRI UNIT') || t.startsWith('UNIT')) return 'BRI UNIT';
+      if (t.startsWith('KCP')) return 'KCP';
+      if (t.startsWith('KK')) return 'KK';
+      if (t.startsWith('KC')) return 'KC';
+      return '';
+    }
+
+    function checkLoginState() {
+      const user = localStorage.getItem('userSession');
+      if (!user) return;
+
+      const userData = JSON.parse(user);
+      if (!userData.loginAt) {
+        userData.loginAt = new Date().toISOString();
+        localStorage.setItem('userSession', JSON.stringify(userData));
+      }
+
+      currentUserRole = userData.role || '';
+      currentUserContext = {
+        username: userData.username || '',
+        role: userData.role || '',
+        kodeBranch: userData.kodeBranch || '',
+        branchOffice: userData.branchOffice || '',
+        namaUker: userData.namaUker || '',
+        mainBranch: userData.mainBranch || '',
+        kategori: userData.kategori || ''
+      };
+
+      if ($('displayUserRole')) $('displayUserRole').innerText = `ROLE: ${(currentUserRole || '-').toUpperCase()}`;
+      if ($('displayUserName')) $('displayUserName').innerHTML = `${userData.nama || 'User'} <br><span class="text-[10px] text-blue-300 uppercase tracking-wider">${currentUserRole}</span>`;
+
+      const branchLine = [];
+      if (currentUserContext.branchOffice) branchLine.push(currentUserContext.branchOffice);
+      if (currentUserContext.kodeBranch) branchLine.push(`Kode: ${currentUserContext.kodeBranch}`);
+      if ($('displayUserBranch')) $('displayUserBranch').innerText = branchLine.length ? branchLine.join(' • ') : '-';
+
+      applyRoleRestrictions();
+      setProfileData(userData);
+
+      $('loginView')?.classList.add('hidden');
+      $('landingView')?.classList.add('hidden');
+      $('appView')?.classList.remove('hidden');
+
+      switchMenu('dashboard');
+    }
+
+    function applyRoleRestrictions() {
+      const navProfile = $('nav-profile');
+      const navUpload = $('nav-upload');
+      const thAksi = $('thAksi');
+      const btnTambah = $('btnTambah');
+
+      if (currentUserRole === 'User') {
+        if (navProfile) navProfile.style.display = 'none';
+        if (navUpload) navUpload.style.display = 'none';
+        if (thAksi) thAksi.classList.remove('hidden');
+        if (btnTambah) btnTambah.classList.remove('hidden');
+      } else {
+        if (navProfile) navProfile.style.display = 'flex';
+        if (navUpload) navUpload.style.display = 'flex';
+        if (thAksi) thAksi.classList.remove('hidden');
+        if (btnTambah) btnTambah.classList.remove('hidden');
+      }
+    }
+
+    function setProfileData(userData) {
+      const displayName = currentUserRole === 'Admin'
+        ? 'Administrator IT'
+        : `${currentUserContext.namaUker || 'Branch'} (${userData.username || '-'})`;
+
+      if ($('p_nama')) $('p_nama').innerText = (displayName || '-').toUpperCase();
+      if ($('p_role')) $('p_role').innerText = currentUserRole === 'Admin' ? 'Information Technology Department' : 'User Monitoring (Branch)';
+      if ($('p_user')) $('p_user').innerText = userData.username || '-';
+      if ($('p_last_login')) $('p_last_login').innerText = formatTanggalWaktuID(userData.loginAt || new Date().toISOString());
+      if ($('p_branch')) $('p_branch').innerText = (currentUserContext.branchOffice || '-');
+      if ($('p_kode_branch')) $('p_kode_branch').innerText = (currentUserContext.kodeBranch || '-');
+    }
+
+    function togglePassword() {
+      const passwordInput = $('password');
+      const passwordIcon = $('passwordIcon');
+      if (!passwordInput || !passwordIcon) return;
+      passwordInput.type = passwordInput.type === 'password' ? 'text' : 'password';
+      passwordIcon.classList.toggle('ph-eye');
+      passwordIcon.classList.toggle('ph-eye-slash');
+    }
+
+    function showLogin() {
+      $('landingView')?.classList.add('hidden');
+      $('loginView')?.classList.remove('hidden');
+    }
+
+    function showLanding() {
+      $('loginView')?.classList.add('hidden');
+      $('landingView')?.classList.remove('hidden');
+    }
+
+    function resetFormLoginDanLanjut() {
+      $('loginForm')?.reset();
+      checkLoginState();
+    }
+
+    async function handleLogin(e) {
+      e.preventDefault();
+      const username = $('username')?.value?.trim() || '';
+      const password = $('password')?.value?.trim() || '';
+      const btn = $('btnLogin');
+
+      if (!username) return showAlert('Login Gagal', 'Username wajib diisi.', 'error');
+      if (!password) return showAlert('Login Gagal', 'Password wajib diisi.', 'error');
+
+      startLoading('Membuka sesi...');
+      if (btn) btn.disabled = true;
+
+      try {
+        const isAdmin = username.toLowerCase() === 'admin';
+
+        if (isAdmin) {
+          if (password !== ADMIN_DEFAULT_PASSWORD) {
+            throw new Error('Password admin salah!');
+          }
+        } else {
+          if (!isValidUserBranchCode(username)) {
+            throw new Error('Kode Branch tidak terdaftar sebagai user.');
+          }
+          if (password !== USER_DEFAULT_PASSWORD) {
+            throw new Error('Password user salah!');
+          }
+        }
+
+        const res = await apiFetch('login', { username, password }, 'POST');
+
+        if (!res || res.success !== true || !res.user) {
+          throw new Error(res?.message || 'Login gagal.');
+        }
+
+        const role = res.user.role || (isAdmin ? 'Admin' : 'User');
+
+        let resolvedKodeBranch = '';
+        let resolvedBranchOffice = '';
+        let resolvedNamaUker = '';
+        let resolvedMainBranch = '';
+        let resolvedKategori = '';
+
+        if (role === 'User') {
+          const ref = getReferenceByKodeBranch(res.user.kodeBranch || username);
+
+          if (!ref) {
+            throw new Error('Kode Branch berhasil login, tetapi referensi Branch Office belum terdaftar di master.');
+          }
+
+          resolvedKodeBranch = ref.kode_branch;
+          resolvedBranchOffice = ref.branch_office;
+          resolvedNamaUker = ref.nama_uker;
+          resolvedMainBranch = ref.main_branch;
+          resolvedKategori = ref.kategori || '';
+        }
+
+        localStorage.setItem('userSession', JSON.stringify({
+          ...res.user,
+          username: res.user.username || username,
+          role,
+          loginAt: new Date().toISOString(),
+          kodeBranch: role === 'User' ? resolvedKodeBranch : '',
+          branchOffice: role === 'User' ? resolvedBranchOffice : (res.user.branchOffice || ''),
+          namaUker: role === 'User' ? resolvedNamaUker : (res.user.namaUker || ''),
+          mainBranch: role === 'User' ? resolvedMainBranch : (res.user.mainBranch || ''),
+          kategori: role === 'User' ? resolvedKategori : (res.user.kategori || '')
+        }));
+
+        endLoading();
+        if (btn) btn.disabled = false;
+        await showLoginSuccess();
+        resetFormLoginDanLanjut();
+      } catch (err) {
+        endLoading();
+        if (btn) btn.disabled = false;
+        showAlert('Login Gagal', err?.message || 'Terjadi kesalahan.', 'error');
+      }
+    }
+
+    function handleLogout() {
+      Swal.fire({
+        title: 'Keluar dari Aplikasi?',
+        text: 'Sesi login akan diakhiri.',
+        icon: 'question',
+        showCancelButton: true,
+        confirmButtonColor: '#dc3545',
+        cancelButtonColor: '#94a3b8',
+        confirmButtonText: 'Ya, Keluar',
+        cancelButtonText: 'Batal'
+      }).then((result) => {
+        if (!result.isConfirmed) return;
+
+        startLoading('Mengakhiri sesi...');
+        localStorage.removeItem('userSession');
+        currentUserRole = '';
+        currentUserContext = { username:'', role:'', kodeBranch:'', branchOffice:'', namaUker:'', mainBranch:'', kategori:'' };
+        globalDataPerangkat = [];
+        uploadParsedRows = [];
+
+        if (chartKondisiInstance) { chartKondisiInstance.destroy(); chartKondisiInstance = null; }
+        if (chartJenisInstance) { chartJenisInstance.destroy(); chartJenisInstance = null; }
+
+        $('appView')?.classList.add('hidden');
+        $('loginView')?.classList.add('hidden');
+        $('landingView')?.classList.remove('hidden');
+
+        endLoading();
+        showAlert('Berhasil', 'Anda telah logout.', 'success');
+      });
+    }
+
+    function switchMenu(menu) {
+      if (menu === 'profile' && currentUserRole !== 'Admin') return showAlert('Akses Ditolak', 'Halaman Profile hanya untuk Admin.', 'error');
+      if (menu === 'upload' && currentUserRole !== 'Admin') return showAlert('Akses Ditolak', 'Upload hanya untuk Admin.', 'error');
+
+      const baseNav = 'w-full flex items-center gap-4 px-6 py-4 rounded-xl text-sm text-white/60 hover:text-white hover:bg-white/10 transition-all';
+      if ($('nav-dashboard')) $('nav-dashboard').className = baseNav;
+      if ($('nav-perangkat')) $('nav-perangkat').className = baseNav;
+      if ($('nav-upload')) $('nav-upload').className = baseNav;
+      if ($('nav-profile')) $('nav-profile').className = baseNav;
+
+      $('content-dashboard')?.classList.add('hidden');
+      $('content-perangkat')?.classList.add('hidden');
+      $('content-upload')?.classList.add('hidden');
+      $('content-profile')?.classList.add('hidden');
+
+      if (menu === 'dashboard') {
+        if ($('nav-dashboard')) $('nav-dashboard').className = 'sidebar-active w-full flex items-center gap-4 px-6 py-4 rounded-xl text-sm transition-all';
+        $('content-dashboard')?.classList.remove('hidden');
+        if ($('pageTitle')) $('pageTitle').innerText = 'Dashboard';
+        if ($('pageSubtitle')) $('pageSubtitle').innerText = 'Monitoring Perangkat IT';
+        loadDashboardData();
+      } else if (menu === 'perangkat') {
+        if ($('nav-perangkat')) $('nav-perangkat').className = 'sidebar-active w-full flex items-center gap-4 px-6 py-4 rounded-xl text-sm transition-all';
+        $('content-perangkat')?.classList.remove('hidden');
+        if ($('pageTitle')) $('pageTitle').innerText = 'Data Perangkat';
+        if ($('pageSubtitle')) $('pageSubtitle').innerText = 'Monitoring Perangkat IT';
+        loadDataPerangkat();
+      } else if (menu === 'upload') {
+        if ($('nav-upload')) $('nav-upload').className = 'sidebar-active w-full flex items-center gap-4 px-6 py-4 rounded-xl text-sm transition-all';
+        $('content-upload')?.classList.remove('hidden');
+        if ($('pageTitle')) $('pageTitle').innerText = 'Upload Data Asset';
+        if ($('pageSubtitle')) $('pageSubtitle').innerText = 'Import Excel/CSV ke Data Perangkat';
+        resetUploadUI();
+      } else if (menu === 'profile') {
+        if ($('nav-profile')) $('nav-profile').className = 'sidebar-active w-full flex items-center gap-4 px-6 py-4 rounded-xl text-sm transition-all';
+        $('content-profile')?.classList.remove('hidden');
+        if ($('pageTitle')) $('pageTitle').innerText = 'Profile Saya';
+        if ($('pageSubtitle')) $('pageSubtitle').innerText = '';
+      }
+    }
+
+    function filterDataForUser(data) {
+      data = Array.isArray(data) ? data : [];
+
+      if (currentUserRole !== 'User') return data;
+
+      const kategori = normalizeText(currentUserContext.kategori);
+      const branchOffice = normalizeText(currentUserContext.branchOffice);
+      const namaUker = normalizeText(currentUserContext.namaUker);
+      const kodeBranch = String(currentUserContext.kodeBranch || '').trim();
+
+      if (kategori === 'KC') {
+        return data.filter(x =>
+          normalizeText(x.branch_office) === branchOffice
+        );
+      }
+
+      return data.filter(x =>
+        normalizeText(x.nama_uker) === namaUker ||
+        String(x.kode_branch || '').trim() === kodeBranch
+      );
+    }
+
+    async function loadDashboardData() {
+      startLoading('Memuat Dashboard...');
+      try {
+        const res = await apiFetch('getPerangkat', {}, 'GET');
+        globalDataPerangkat = Array.isArray(res.data) ? res.data : [];
+        if (currentUserRole === 'User') globalDataPerangkat = filterDataForUser(globalDataPerangkat);
+        endLoading();
+        updateDashboardUI(globalDataPerangkat);
+      } catch (e) {
+        endLoading();
+        showAlert('Error', e?.message || 'Terjadi kesalahan.', 'error');
+      }
+    }
+
+    function updateDashboardUI(data) {
+      data = data || [];
+      if ($('dashTotalPerangkat')) $('dashTotalPerangkat').innerText = data.length;
+      if ($('dashTotalBranch')) $('dashTotalBranch').innerText = new Set(data.map(d => d.branch_office).filter(Boolean)).size;
+
+      const kondisiCounts = {};
+      const jenisCounts = {};
+      const branchUkerMap = {};
+
+      data.forEach(item => {
+        const k = (item.kondisi || 'Tidak Diketahui').toString().split('(')[0].trim();
+        kondisiCounts[k] = (kondisiCounts[k] || 0) + 1;
+
+        const j = item.nama_perangkat || 'Lainnya';
+        jenisCounts[j] = (jenisCounts[j] || 0) + 1;
+
+        const branch = item.branch_office || 'Tidak Diketahui';
+        const uker = item.nama_uker || 'Tidak Diketahui';
+        if (!branchUkerMap[branch]) branchUkerMap[branch] = new Set();
+        branchUkerMap[branch].add(uker);
+      });
+
+      renderChartKondisi(kondisiCounts);
+      renderChartJenis(jenisCounts);
+      renderDashboardBranchTable(branchUkerMap);
+    }
+
+    function renderChartKondisi(dataMap) {
+      const canvas = $('chartKondisi');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      if (chartKondisiInstance) chartKondisiInstance.destroy();
+
+      chartKondisiInstance = new Chart(ctx, {
+        type: 'doughnut',
+        data: {
+          labels: Object.keys(dataMap),
+          datasets: [{
+            data: Object.values(dataMap),
+            backgroundColor: ['#1DA1F2','#0857C3','#e2e8f0','#f59e0b','#ef4444'],
+            borderWidth: 0
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: '70%',
+          plugins: { legend: { position: 'bottom' } }
+        }
+      });
+    }
+
+    function renderChartJenis(dataMap) {
+      const canvas = $('chartJenis');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      if (chartJenisInstance) chartJenisInstance.destroy();
+
+      const sortedEntries = Object.entries(dataMap).sort((a,b)=>b[1]-a[1]).slice(0,5);
+      chartJenisInstance = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: sortedEntries.map(e=>e[0]),
+          datasets: [{
+            label:'Jumlah',
+            data: sortedEntries.map(e=>e[1]),
+            backgroundColor: '#0857C3',
+            borderRadius: 6
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display:false } }
+        }
+      });
+    }
+
+    function renderDashboardBranchTable(branchMap) {
+      const tbody = $('dashboardBranchTable');
+      if (!tbody) return;
+
+      tbody.innerHTML = '';
+      let i = 1;
+      for (const [branch, ukerSet] of Object.entries(branchMap)) {
+        if (branch === 'Tidak Diketahui') continue;
+        tbody.innerHTML += `
+          <tr class="hover:bg-gray-50 transition-colors">
+            <td class="px-8 py-4 text-center text-gray-400 font-bold">${i++}</td>
+            <td class="px-8 py-4 font-bold text-gray-800">${branch}</td>
+            <td class="px-8 py-4 text-center"><span class="bg-blue-50 text-[#0857C3] px-3.5 py-1.5 rounded-md text-[10px] font-black uppercase tracking-wider">${ukerSet.size} UNIT</span></td>
+          </tr>
+        `;
+      }
+
+      if (!tbody.innerHTML.trim()) {
+        tbody.innerHTML = `<tr><td colspan="3" class="px-8 py-8 text-center text-gray-400 italic">Belum ada data</td></tr>`;
+      }
+    }
+
+    async function loadDataPerangkat() {
+      startLoading('Memuat Data Perangkat...');
+      buildBranchOfficeOptions();
+
+      try {
+        const res = await apiFetch('getPerangkat', {}, 'GET');
+        globalDataPerangkat = Array.isArray(res.data) ? res.data : [];
+        if (currentUserRole === 'User') globalDataPerangkat = filterDataForUser(globalDataPerangkat);
+        endLoading();
+        applyUserLocksOnFilters();
+        filterTable();
+      } catch (e) {
+        endLoading();
+        showAlert('Error', e?.message || 'Terjadi kesalahan.', 'error');
+      }
+    }
+
+    function applyUserLocksOnFilters() {
+      const fBranch = $('filterBranchOfficeTop');
+      const fKategori = $('filterKategoriUker');
+
+      if (!fBranch) return;
+
+      if (currentUserRole === 'User') {
+        if (currentUserContext.branchOffice) {
+          fBranch.value = currentUserContext.branchOffice;
+        }
+        fBranch.disabled = true;
+
+        if (fKategori) {
+          fKategori.value = '';
+          fKategori.disabled = true;
+        }
+      } else {
+        fBranch.disabled = false;
+        if (fKategori) fKategori.disabled = false;
+      }
+    }
+
+    function getCurrentlyFilteredData() {
+      const filterBranch = ($('filterBranchOfficeTop')?.value || '').toLowerCase();
+      const filterKategori = ($('filterKategoriUker')?.value || '').toUpperCase();
+
+      return (globalDataPerangkat || []).filter(item => {
+        const branchMatch = !filterBranch || (item.branch_office || '').toLowerCase() === filterBranch;
+        const kat = getKategoriFromUker(item.nama_uker || '');
+        const kategoriMatch = !filterKategori || kat === filterKategori;
+        return branchMatch && kategoriMatch;
+      });
+    }
+
+    function filterTable() {
+      renderTable(getCurrentlyFilteredData());
+    }
+
+    function renderTable(dataArray) {
+      const tbody = $('tableBody');
+      if (!tbody) return;
+      tbody.innerHTML = '';
+
+      const colspanVal = 16;
+
+      if (!dataArray || dataArray.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="${colspanVal}" class="text-center py-8 text-gray-500 italic">Belum ada data perangkat</td></tr>`;
+        return;
+      }
+
+      dataArray.forEach((item, index) => {
+        let aksiCell = '';
+
+        if (currentUserRole === 'Admin') {
+          aksiCell = `
+            <td class="px-6 py-3.5 text-center sticky right-0 bg-white group-hover:bg-blue-50/50 shadow-[-4px_0_10px_rgba(0,0,0,0.02)] border-l border-gray-100 transition-colors">
+              <div class="flex items-center justify-center gap-2">
+                <button onclick="editPerangkat('${item.id}')" class="text-[#0d6efd] hover:bg-blue-100 p-1.5 rounded-md transition"><i class="ph ph-pencil-simple text-[18px]"></i></button>
+                <button onclick="hapusData('${item.id}')" class="text-red-500 hover:bg-red-100 p-1.5 rounded-md transition"><i class="ph ph-trash text-[18px]"></i></button>
+              </div>
+            </td>
+          `;
+        } else if (currentUserRole === 'User') {
+          aksiCell = `
+            <td class="px-6 py-3.5 text-center sticky right-0 bg-white group-hover:bg-blue-50/50 shadow-[-4px_0_10px_rgba(0,0,0,0.02)] border-l border-gray-100 transition-colors">
+              <div class="flex items-center justify-center gap-2">
+                <button onclick="editPerangkat('${item.id}')" class="text-[#0d6efd] hover:bg-blue-100 p-1.5 rounded-md transition"><i class="ph ph-pencil-simple text-[18px]"></i></button>
+              </div>
+            </td>
+          `;
+        }
+
+        const tr = document.createElement('tr');
+        tr.className = 'hover:bg-blue-50/50 transition-colors group';
+        tr.innerHTML = `
+          <td class="px-6 py-3.5 text-center text-gray-700">${index + 1}</td>
+          <td class="px-6 py-3.5 text-gray-800 font-semibold uppercase">${item.main_branch || '-'}</td>
+          <td class="px-6 py-3.5 text-gray-700 font-semibold uppercase">${item.branch_office || '-'}</td>
+          <td class="px-6 py-3.5 text-gray-700 font-bold uppercase">${item.kode_branch || '-'}</td>
+          <td class="px-6 py-3.5 text-gray-900">${item.nama_uker || '-'}</td>
+          <td class="px-6 py-3.5 text-[#0857C3] font-semibold">${item.nama_perangkat || '-'}</td>
+          <td class="px-6 py-3.5 font-mono text-[13px] text-gray-600">${item.serial_number || '-'}</td>
+          <td class="px-6 py-3.5 text-gray-700 font-semibold">${item.merk || '-'}</td>
+          <td class="px-6 py-3.5 text-gray-700">${item.model || '-'}</td>
+          <td class="px-6 py-3.5 text-gray-700">${item.processor || '-'}</td>
+          <td class="px-6 py-3.5 text-gray-700 font-bold">${item.ram || '-'}</td>
+          <td class="px-6 py-3.5 text-gray-700 font-bold uppercase">${item.os || '-'}</td>
+          <td class="px-6 py-3.5 text-gray-700 font-bold">${item.tahun_penerimaan || '-'}</td>
+          <td class="px-6 py-3.5 text-gray-700">${item.kondisi || '-'}</td>
+          <td class="px-6 py-3.5 text-gray-700 font-bold">${item.status || '-'}</td>
+          ${aksiCell}
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function exportCSV() {
+      const filteredData = getCurrentlyFilteredData();
+      if (filteredData.length === 0) return showAlert('Info', 'Tidak ada data untuk diekspor.', 'info');
+
+      const headers = ['No','Main Branch','Branch Office','Kode Branch','Unit Kerja','Nama Perangkat','Serial Number','Merk','Model','Processor','RAM','Operating System','Tahun Penerimaan','Kondisi','Status'];
+      let csvContent = headers.join(',') + '\n';
+
+      filteredData.forEach((item, index) => {
+        const row = [
+          index + 1,
+          `"${item.main_branch || ''}"`,
+          `"${item.branch_office || ''}"`,
+          `"${item.kode_branch || ''}"`,
+          `"${item.nama_uker || ''}"`,
+          `"${item.nama_perangkat || ''}"`,
+          `"${item.serial_number || ''}"`,
+          `"${item.merk || ''}"`,
+          `"${item.model || ''}"`,
+          `"${item.processor || ''}"`,
+          `"${item.ram || ''}"`,
+          `"${item.os || ''}"`,
+          `"${item.tahun_penerimaan || ''}"`,
+          `"${item.kondisi || ''}"`,
+          `"${item.status || ''}"`
+        ];
+        csvContent += row.join(',') + '\n';
+      });
+
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(blob);
+      link.download = `Data_Perangkat_IT_Region8_${new Date().toISOString().split('T')[0]}.csv`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      showAlert('Berhasil', 'File CSV berhasil diunduh.', 'success');
+    }
+
+    function exportXLSX() {
+      const filteredData = getCurrentlyFilteredData();
+      if (filteredData.length === 0) return showAlert('Info', 'Tidak ada data untuk diekspor.', 'info');
+
+      const rows = filteredData.map((item, idx) => ({
+        'No': idx + 1,
+        'Main Branch': item.main_branch || '',
+        'Branch Office': item.branch_office || '',
+        'Kode Branch': item.kode_branch || '',
+        'Unit Kerja': item.nama_uker || '',
+        'Nama Perangkat': item.nama_perangkat || '',
+        'Serial Number': item.serial_number || '',
+        'Merk': item.merk || '',
+        'Model': item.model || '',
+        'Processor': item.processor || '',
+        'RAM': item.ram || '',
+        'Operating System': item.os || '',
+        'Tahun Penerimaan': item.tahun_penerimaan || '',
+        'Kondisi': item.kondisi || '',
+        'Status': item.status || ''
+      }));
+
+      const ws = XLSX.utils.json_to_sheet(rows);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, 'Data Perangkat');
+      XLSX.writeFile(wb, `Data_Perangkat_IT_Region8_${new Date().toISOString().split('T')[0]}.xlsx`);
+      showAlert('Berhasil', 'File XLSX berhasil diunduh.', 'success');
+    }
+
+    function bukaModalForm() {
+      $('formPerangkat')?.reset();
+      if ($('formId')) $('formId').value = '';
+      if ($('modalTitle')) $('modalTitle').innerText = 'TAMBAH PERANGKAT BARU';
+
+      buildBranchOfficeOptions();
+      toggleOSOther();
+      buildUkerDatalistByBranch('');
+
+      const kodeBranchEl = $('kode_branch');
+      const branchOfficeEl = $('branch_office');
+      const mainBranchEl = $('main_branch');
+      const namaUkerEl = $('nama_uker');
+
+      if (kodeBranchEl) kodeBranchEl.readOnly = false;
+      if (branchOfficeEl) branchOfficeEl.disabled = false;
+      if (mainBranchEl) mainBranchEl.readOnly = false;
+      if (namaUkerEl) namaUkerEl.readOnly = false;
+
+      if (currentUserRole === 'User') {
+        if (kodeBranchEl && currentUserContext.kodeBranch) {
+          kodeBranchEl.value = currentUserContext.kodeBranch;
+          kodeBranchEl.readOnly = true;
+        }
+        if (branchOfficeEl && currentUserContext.branchOffice) {
+          branchOfficeEl.value = currentUserContext.branchOffice;
+          branchOfficeEl.disabled = true;
+          buildUkerDatalistByBranch(currentUserContext.branchOffice);
+        }
+        if (mainBranchEl && currentUserContext.mainBranch) {
+          mainBranchEl.value = currentUserContext.mainBranch;
+          mainBranchEl.readOnly = true;
+        }
+        if (namaUkerEl && currentUserContext.namaUker) {
+          namaUkerEl.value = currentUserContext.namaUker;
+          namaUkerEl.readOnly = normalizeText(currentUserContext.kategori) !== 'KC';
+        }
+      }
+
+      const modal = $('modalForm');
+      modal?.classList.remove('hidden');
+      setTimeout(() => $('modalContent')?.classList.remove('scale-95','opacity-0'), 10);
+    }
+
+    function tutupModalForm() {
+      const kodeBranchEl = $('kode_branch');
+      const branchOfficeEl = $('branch_office');
+      const mainBranchEl = $('main_branch');
+      const namaUkerEl = $('nama_uker');
+
+      if (kodeBranchEl) kodeBranchEl.readOnly = false;
+      if (branchOfficeEl) branchOfficeEl.disabled = false;
+      if (mainBranchEl) mainBranchEl.readOnly = false;
+      if (namaUkerEl) namaUkerEl.readOnly = false;
+
+      $('modalContent')?.classList.add('scale-95','opacity-0');
+      setTimeout(() => $('modalForm')?.classList.add('hidden'), 300);
+    }
+
+    function toggleOSOther() {
+      const os = $('os');
+      const other = $('os_other');
+      if (!os || !other) return;
+      if (os.value === 'OTHER') other.classList.remove('hidden');
+      else { other.classList.add('hidden'); other.value=''; }
+    }
+
+    function getFinalOSValue() {
+      const os = $('os')?.value || '';
+      const other = $('os_other')?.value || '';
+      return os === 'OTHER' ? (other || 'OTHER').trim() : os;
+    }
+
+    function editPerangkat(id) {
+      const item = globalDataPerangkat.find(d => String(d.id) === String(id));
+      if (!item) return;
+
+      if (currentUserRole === 'User') {
+        const kategori = normalizeText(currentUserContext.kategori);
+
+        if (kategori === 'KC') {
+          if (normalizeText(item.branch_office || '') !== normalizeText(currentUserContext.branchOffice || '')) {
+            return showAlert('Akses Ditolak', 'Anda hanya bisa edit data milik branch office Anda sendiri.', 'error');
+          }
+        } else {
+          const sameUker = normalizeText(item.nama_uker || '') === normalizeText(currentUserContext.namaUker || '');
+          const sameKode = String(item.kode_branch || '').trim() === String(currentUserContext.kodeBranch || '').trim();
+
+          if (!sameUker && !sameKode) {
+            return showAlert('Akses Ditolak', 'Anda hanya bisa edit data milik unit kerja Anda sendiri.', 'error');
+          }
+        }
+      }
+
+      if ($('formId')) $('formId').value = item.id || '';
+      if ($('kode_branch')) $('kode_branch').value = item.kode_branch || '';
+      if ($('main_branch')) $('main_branch').value = item.main_branch || '';
+
+      buildBranchOfficeOptions();
+      if ($('branch_office')) $('branch_office').value = item.branch_office || '';
+      buildUkerDatalistByBranch(item.branch_office || '');
+
+      if ($('nama_uker')) $('nama_uker').value = item.nama_uker || '';
+      if ($('nama_perangkat')) $('nama_perangkat').value = item.nama_perangkat || '';
+      if ($('serial_number')) $('serial_number').value = item.serial_number || '';
+      if ($('merk')) $('merk').value = item.merk || '';
+      if ($('model')) $('model').value = item.model || '';
+      if ($('processor')) $('processor').value = item.processor || '';
+      if ($('ram')) $('ram').value = item.ram || '';
+
+      const osSel = $('os');
+      const osOther = $('os_other');
+      const valOS = (item.os || '').trim();
+      const standard = ['WIN 11','WIN 10','WIN 7','WIN XP',''];
+      if (osSel && osOther) {
+        if (standard.includes(valOS)) { osSel.value = valOS; osOther.value=''; }
+        else { osSel.value = 'OTHER'; osOther.value = valOS; }
+        toggleOSOther();
+      }
+
+      if ($('tahun_penerimaan')) $('tahun_penerimaan').value = item.tahun_penerimaan || '';
+      if ($('kondisi')) $('kondisi').value = item.kondisi || '';
+      if ($('status')) $('status').value = item.status || '';
+
+      if ($('modalTitle')) $('modalTitle').innerText = 'EDIT PERANGKAT';
+
+      const kodeBranchEl = $('kode_branch');
+      const branchOfficeEl = $('branch_office');
+      const mainBranchEl = $('main_branch');
+      const namaUkerEl = $('nama_uker');
+
+      if (currentUserRole === 'User') {
+        if (kodeBranchEl) kodeBranchEl.readOnly = true;
+        if (branchOfficeEl) branchOfficeEl.disabled = true;
+        if (mainBranchEl) mainBranchEl.readOnly = true;
+        if (namaUkerEl) namaUkerEl.readOnly = normalizeText(currentUserContext.kategori) !== 'KC';
+      }
+
+      const modal = $('modalForm');
+      modal?.classList.remove('hidden');
+      setTimeout(() => $('modalContent')?.classList.remove('scale-95','opacity-0'), 10);
+    }
+
+    async function handleFormSubmit(e) {
+      e.preventDefault();
+      if (!['Admin','User'].includes(currentUserRole)) return showAlert('Akses Ditolak', 'Anda tidak punya izin.', 'error');
+
+      const tahun = ($('tahun_penerimaan')?.value || '').trim();
+      if (!/^\d{4}$/.test(tahun)) return showAlert('Validasi', 'Tahun penerimaan harus 4 digit (contoh: 2024).', 'warning');
+
+      const selectedNamaUker = ($('nama_uker')?.value || '').trim().toUpperCase();
+      const refUker = getReferenceByNamaUker(selectedNamaUker);
+
+      if (!refUker) {
+        return showAlert('Validasi', 'Unit kerja tidak ditemukan di MASTER_BRANCH_REFERENCE.', 'warning');
+      }
+
+      if (currentUserRole === 'User') {
+        const kategori = normalizeText(currentUserContext.kategori);
+
+        if (kategori !== 'KC') {
+          const isOwnUker = selectedNamaUker === normalizeText(currentUserContext.namaUker || '');
+          const isOwnKode = String(currentUserContext.kodeBranch || '').trim() === String(refUker?.kode_branch || '').trim();
+
+          if (!isOwnUker && !isOwnKode) {
+            return showAlert('Akses Ditolak', 'Anda hanya bisa menyimpan data untuk unit kerja Anda sendiri.', 'error');
+          }
+        } else {
+          if (normalizeText(refUker?.branch_office || '') !== normalizeText(currentUserContext.branchOffice || '')) {
+            return showAlert('Akses Ditolak', 'User KC hanya bisa menyimpan data dalam branch office yang sama.', 'error');
+          }
+        }
+      }
+
+      const payload = {
+        id: $('formId')?.value || '',
+        main_branch: currentUserRole === 'User'
+          ? (currentUserContext.mainBranch || ($('main_branch')?.value || '').trim().toUpperCase())
+          : (refUker?.main_branch || ($('main_branch')?.value || '').trim().toUpperCase()),
+        branch_office: currentUserRole === 'User'
+          ? (currentUserContext.branchOffice || $('branch_office')?.value || '')
+          : (refUker?.branch_office || ($('branch_office')?.value || '')),
+        kode_branch: currentUserRole === 'User'
+          ? (currentUserContext.kodeBranch || ($('kode_branch')?.value || '').trim())
+          : (refUker?.kode_branch || ($('kode_branch')?.value || '').trim()),
+        nama_uker: selectedNamaUker,
+        nama_perangkat: ($('nama_perangkat')?.value || '').trim(),
+        serial_number: ($('serial_number')?.value || '').trim().toUpperCase(),
+        merk: $('merk')?.value || '',
+        model: $('model')?.value || '',
+        processor: $('processor')?.value || '',
+        ram: $('ram')?.value || '',
+        os: getFinalOSValue(),
+        tahun_penerimaan: tahun,
+        kondisi: $('kondisi')?.value || '',
+        status: $('status')?.value || '',
+        role: currentUserRole,
+        sessionKodeBranch: currentUserContext.kodeBranch || '',
+        sessionBranchOffice: currentUserContext.branchOffice || ''
+      };
+
+      startLoading('Menyimpan Data...');
+      try {
+        const res = await apiFetch('savePerangkat', payload, 'POST');
+        endLoading();
+        tutupModalForm();
+        await loadDataPerangkat();
+        showAlert('Berhasil', res.message || 'Data disimpan.', 'success');
+      } catch (err) {
+        endLoading();
+        showAlert('Gagal', err?.message || 'Gagal menyimpan.', 'error');
+      }
+    }
+
+    async function hapusData(id) {
+      if (currentUserRole !== 'Admin') return showAlert('Akses Ditolak', 'Role Anda tidak punya izin hapus.', 'error');
+
+      const confirm = await Swal.fire({
+        title: 'Hapus Data?',
+        text: 'Tindakan ini permanen!',
+        icon: 'warning',
+        showCancelButton: true,
+        confirmButtonColor: '#dc3545',
+        confirmButtonText: 'Ya, Hapus',
+        cancelButtonText: 'Batal'
+      });
+      if (!confirm.isConfirmed) return;
+
+      startLoading('Menghapus...');
+      try {
+        const res = await apiFetch('deletePerangkat', { id, role: currentUserRole }, 'POST');
+        endLoading();
+        await loadDataPerangkat();
+        showAlert('Terhapus', res.message || 'Data dihapus.', 'success');
+      } catch (err) {
+        endLoading();
+        showAlert('Gagal', err?.message || 'Gagal hapus.', 'error');
+      }
+    }
+
+    function resetUploadUI() {
+      uploadParsedRows = [];
+      const head = $('uploadPreviewHead');
+      const body = $('uploadPreviewBody');
+      const badge = $('uploadCountBadge');
+      const btn = $('btnCommitUpload');
+
+      if (head) head.innerHTML = `<th class="px-6 py-4">Belum ada file</th>`;
+      if (body) body.innerHTML = `<tr><td class="px-6 py-6 text-gray-500 italic">Silakan klik tombol "Pilih File" untuk preview.</td></tr>`;
+      if (badge) { badge.classList.add('hidden'); badge.innerText = '0 Baris'; }
+      if (btn) btn.classList.add('hidden');
+
+      const input = $('uploadFileInput');
+      if (input) input.value = '';
+    }
+
+    async function handleUploadFile(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+
+      startLoading('Membaca file...');
+      try {
+        const ext = (file.name.split('.').pop() || '').toLowerCase();
+
+        let merged = [];
+        if (ext === 'csv') {
+          const text = await file.text();
+          merged = parseCSVToObjects(text);
+        } else {
+          if (ext !== 'xlsx' && ext !== 'xls') throw new Error('Format file tidak didukung. Gunakan .xlsx/.xls atau .csv');
+          const buf = await file.arrayBuffer();
+          const wb = XLSX.read(buf, { type: 'array' });
+          const sheetNames = wb.SheetNames || [];
+          if (sheetNames.length === 0) throw new Error('Tidak ada sheet di file Excel.');
+
+          sheetNames.forEach(sn => {
+            const part = XLSX.utils.sheet_to_json(wb.Sheets[sn], { defval: '' });
+            merged = merged.concat(part.map(r => ({ ...r, __sheet: sn })));
+          });
+        }
+
+        uploadParsedRows = normalizeUploadedRows(merged);
+        endLoading();
+        renderUploadPreview(uploadParsedRows);
+      } catch (err) {
+        endLoading();
+        showAlert('Gagal Upload', err?.message || 'File tidak bisa diproses.', 'error');
+        resetUploadUI();
+      }
+    }
+
+    function parseCSVToObjects(text) {
+      const lines = text.replace(/\r/g, '').split('\n').filter(l => l.trim() !== '');
+      if (lines.length < 2) return [];
+      const headers = splitCSVLine(lines[0]).map(h => h.trim());
+      const data = [];
+      for (let i = 1; i < lines.length; i++) {
+        const cols = splitCSVLine(lines[i]);
+        const obj = {};
+        headers.forEach((h, idx) => obj[h] = (cols[idx] ?? '').trim());
+        data.push(obj);
+      }
+      return data;
+    }
+
+    function splitCSVLine(line) {
+      const out = []; let cur = ''; let inQuotes = false;
+      for (let i = 0; i < line.length; i++) {
+        const ch = line[i]; const next = line[i + 1];
+        if (ch === '"' && inQuotes && next === '"') { cur += '"'; i++; continue; }
+        if (ch === '"') { inQuotes = !inQuotes; continue; }
+        if (ch === ',' && !inQuotes) { out.push(cur); cur = ''; continue; }
+        cur += ch;
+      }
+      out.push(cur);
+      return out;
+    }
+
+    function findValueCaseInsensitive(obj, key) {
+      const target = String(key).toLowerCase().trim();
+      for (const k of Object.keys(obj || {})) {
+        if (String(k).toLowerCase().trim() === target) return obj[k];
+      }
+      return undefined;
+    }
+
+    function normalizeUploadedRows(rawRows) {
+      const normalized = [];
+      const nowBase = Date.now();
+
+      rawRows.forEach((r, idx) => {
+        const values = Object.entries(r || {}).filter(([k]) => k !== '__sheet').map(([, v]) => String(v ?? '').trim());
+        if (values.length === 0 || values.every(v => v === '')) return;
+
+        const get = (...keys) => {
+          for (const k of keys) {
+            const val = findValueCaseInsensitive(r, k);
+            if (val !== undefined) return String(val ?? '').trim();
+          }
+          return '';
+        };
+
+        const namaUker = (get('Unit Kerja','unit_kerja','UNIT KERJA') || '').toUpperCase();
+        const ref = getReferenceByNamaUker(namaUker);
+
+        normalized.push({
+          id: `UPL-${nowBase}-${idx}`,
+          main_branch: ref?.main_branch || get('Main Branch','main_branch','MAIN BRANCH'),
+          branch_office: ref?.branch_office || get('Branch Office','branch_office','BRANCH OFFICE') || String(r.__sheet || '').trim(),
+          kode_branch: ref?.kode_branch || get('Kode Branch','kode_branch','KODE BRANCH'),
+          nama_uker: namaUker,
+          nama_perangkat: get('Nama Perangkat','nama_perangkat','NAMA PERANGKAT'),
+          serial_number: (get('Serial Number','serial_number','SERIAL NUMBER') || '').toUpperCase(),
+          merk: get('Merk','merk','MERK'),
+          model: get('Model','model','MODEL'),
+          processor: get('Processor','processor','CPU','cpu'),
+          ram: get('RAM','ram','Ram'),
+          os: get('Operating System','OS','os'),
+          tahun_penerimaan: get('Tahun Penerimaan','tahun_penerimaan','TAHUN PENERIMAAN'),
+          kondisi: get('Kondisi','kondisi','KONDISI'),
+          status: get('Status','status','STATUS')
+        });
+      });
+
+      return normalized;
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replaceAll('&','&amp;')
+        .replaceAll('<','&lt;')
+        .replaceAll('>','&gt;')
+        .replaceAll('"','&quot;')
+        .replaceAll("'","&#039;");
+    }
+
+    function renderUploadPreview(rows) {
+      const head = $('uploadPreviewHead');
+      const body = $('uploadPreviewBody');
+      const badge = $('uploadCountBadge');
+      const btn = $('btnCommitUpload');
+
+      const cols = ['main_branch','branch_office','kode_branch','nama_uker','nama_perangkat','serial_number','merk','model','processor','ram','os','tahun_penerimaan','kondisi','status'];
+      if (head) head.innerHTML = cols.map(c => `<th class="px-6 py-4">${c.replaceAll('_',' ')}</th>`).join('');
+
+      if (!rows || rows.length === 0) {
+        if (body) body.innerHTML = `<tr><td class="px-6 py-6 text-gray-500 italic" colspan="${cols.length}">Tidak ada data terbaca dari file.</td></tr>`;
+        badge?.classList.add('hidden');
+        btn?.classList.add('hidden');
+        return;
+      }
+
+      const preview = rows.slice(0, 10);
+      if (body) {
+        body.innerHTML = preview.map(r => `
+          <tr class="hover:bg-gray-50 transition-colors">
+            ${cols.map(c => `<td class="px-6 py-3.5 text-gray-700">${escapeHtml(r[c] ?? '')}</td>`).join('')}
+          </tr>
+        `).join('');
+      }
+
+      if (badge) { badge.classList.remove('hidden'); badge.innerText = `${rows.length} Baris`; }
+      btn?.classList.remove('hidden');
+    }
+
+    async function commitUploadData() {
+      if (!uploadParsedRows || uploadParsedRows.length === 0) return showAlert('Info', 'Tidak ada data upload untuk disimpan.', 'info');
+
+      const ok = await Swal.fire({
+        title: 'Simpan Data Upload?',
+        text: `Total ${uploadParsedRows.length} baris akan ditambahkan.`,
+        icon: 'question',
+        showCancelButton: true,
+        confirmButtonColor: '#16a34a',
+        cancelButtonColor: '#94a3b8',
+        confirmButtonText: 'Ya, Simpan',
+        cancelButtonText: 'Batal'
+      });
+      if (!ok.isConfirmed) return;
+
+      startLoading('Menyimpan data upload...');
+      try {
+        const res = await apiFetch('bulkInsertPerangkat', { rows: uploadParsedRows }, 'POST');
+        endLoading();
+        uploadParsedRows = [];
+        resetUploadUI();
+        await showAlert('Berhasil', res.message || 'Upload berhasil disimpan.', 'success');
+        switchMenu('perangkat');
+      } catch (err) {
+        endLoading();
+        showAlert('Gagal', err?.message || 'Gagal menyimpan upload.', 'error');
+      }
+    }
+
+    window.showLogin = showLogin;
+    window.showLanding = showLanding;
+    window.togglePassword = togglePassword;
+    window.handleLogin = handleLogin;
+    window.switchMenu = switchMenu;
+    window.handleLogout = handleLogout;
+    window.bukaModalForm = bukaModalForm;
+    window.tutupModalForm = tutupModalForm;
+    window.handleFormSubmit = handleFormSubmit;
+    window.editPerangkat = editPerangkat;
+    window.hapusData = hapusData;
+    window.filterTable = filterTable;
+    window.exportCSV = exportCSV;
+    window.exportXLSX = exportXLSX;
+    window.handleUploadFile = handleUploadFile;
+    window.commitUploadData = commitUploadData;
+    window.toggleOSOther = toggleOSOther;
+    window.syncUnitKerjaOptionsFromBranchOffice = syncUnitKerjaOptionsFromBranchOffice;
+    window.autoFillBranchFromUnitKerja = autoFillBranchFromUnitKerja;
+  </script>
+</body>
+</html>
